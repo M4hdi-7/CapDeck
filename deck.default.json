@@ -1,0 +1,89 @@
+// CapDeck buttons. Easiest: tray menu -> Customize deck. Or edit and save this file: the phone updates by itself.
+// Up to 6 pages, 12 buttons each (4 x 3); null leaves a slot empty. { "name": "Numpad", "type": "numpad" } is a numpad page.
+// Swipe left or right on the keys to change page.
+// "cap" picks the key colour: light (default), dark, orange, red.
+// "icon": "app" uses the app's real icon; a glyph name (lock, folder, snip, desk, pulse, calc, moon, gear, sound, globe, terminal,
+// note, keys, mic, video, hand, leave) or a short emoji/text also works.
+//
+// Action types:
+//   app         { "path": "C:\\...\\app.exe" } or { "aumid": "Store app ID", "process": "name" }   brings it to the front if open
+//   open        { "target": "shell:Downloads" | "ms-settings:" | "https://..." | "calc.exe" }
+//   keys        { "keys": "Win+Shift+S" }
+//   system      { "cmd": "lock" | "displayOff" }
+//   audioOutput { }  switches to the next playback device; the key shows the current one.
+//               { "devices": ["Headphones", "Speakers"] }  only cycles through these (any part of the device name)
+//   type        { }  opens a keyboard on the phone; type there and send it to the laptop or its clipboard
+//   mic         { }  mutes every microphone for all of Windows; the key glows red while muted
+//   teams       { "cmd": "mute" | "camera" | "hand" | "leave" }  Teams' own shortcuts, sent to the call window
+//   game        { }  switches game mode between automatic and always on
+//   theme       { }  switches this phone between the light and dark look
+//   stat        { "stat": "cpu" | "ram" | "battery" | "disk" | "net" | "clock" }  a live tile; tap opens Task Manager or Settings
+//
+// Pages can show themselves: "duringCall": true during a Teams call (you go back afterwards),
+// "followApps": ["Code", "chrome"] when one of these apps (process names) comes to the front on the laptop.
+//
+// "theme": "light" (grey aluminium) or "dark" (black case, keys shading from light grey to charcoal row by row).
+//
+// "gameProcesses": games that always switch game mode on, by process name, e.g. ["FortniteClient-Win64-Shipping"].
+// Fullscreen games are detected anyway.
+//
+// "coverLookup": "itunes" finds the real album cover for Spotify songs (sends only artist and title to Apple). "off" to disable.
+// "spotifyClientId": your own Spotify developer app's Client ID, for the queue in the big player and exact covers.
+//   Create the app at developer.spotify.com with redirect URI http://127.0.0.1:8787/spotify/callback,
+//   paste the Client ID below, then choose "Connect Spotify" in the tray menu.
+{
+  "theme": "dark",
+  "clickSound": true,
+  "coverLookup": "itunes",
+  "spotifyClientId": "",
+  "gameProcesses": [],
+  "pages": [
+    {
+      "name": "Main",
+      "buttons": [
+        { "label": "Chrome",    "icon": "app", "action": { "type": "app", "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" } },
+        { "label": "VS Code",   "icon": "app", "action": { "type": "app", "path": "%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe" } },
+        { "label": "Spotify",   "icon": "app", "action": { "type": "app", "aumid": "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "process": "Spotify" } },
+        { "label": "Settings",  "icon": "gear", "action": { "type": "open", "target": "ms-settings:" } },
+        { "label": "Teams",     "icon": "app", "cap": "dark", "action": { "type": "app", "aumid": "MSTeams_8wekyb3d8bbwe!MSTeams", "process": "ms-teams" } },
+        { "label": "Snip",      "icon": "snip", "action": { "type": "keys", "keys": "Win+Shift+S" } },
+        { "label": "Type on PC","icon": "keys", "action": { "type": "type" } },
+        { "label": "Downloads", "icon": "folder", "action": { "type": "open", "target": "shell:Downloads" } },
+        { "label": "Desktop",   "icon": "desk", "action": { "type": "keys", "keys": "Win+D" } },
+        { "label": "Display off","icon": "moon", "cap": "dark", "action": { "type": "system", "cmd": "displayOff" } },
+        { "label": "Lock PC",   "icon": "lock", "cap": "dark", "action": { "type": "system", "cmd": "lock" } }
+      ]
+    },
+    {
+      "name": "Meeting",
+      "duringCall": true,
+      "buttons": [
+        { "label": "Mic",        "icon": "mic", "cap": "dark", "action": { "type": "mic" } },
+        { "label": "Raise hand", "icon": "hand", "cap": "dark", "action": { "type": "teams", "cmd": "hand" } },
+        { "label": "Leave",      "icon": "leave", "cap": "red", "action": { "type": "teams", "cmd": "leave" } },
+        { "label": "Teams",      "icon": "app", "action": { "type": "app", "aumid": "MSTeams_8wekyb3d8bbwe!MSTeams", "process": "ms-teams" } },
+        { "label": "Type on PC", "icon": "keys", "action": { "type": "type" } },
+        { "label": "Snip",       "icon": "snip", "action": { "type": "keys", "keys": "Win+Shift+S" } },
+        { "label": "Lock PC",    "icon": "lock", "cap": "dark", "action": { "type": "system", "cmd": "lock" } }
+      ]
+    },
+    {
+      "name": "Tools",
+      "buttons": [
+        { "label": "Task Mgr",  "icon": "pulse", "action": { "type": "open", "target": "taskmgr.exe" } },
+        { "label": "Calculator","icon": "calc", "action": { "type": "open", "target": "calc.exe" } },
+        { "label": "Explorer",  "icon": "folder", "action": { "type": "open", "target": "explorer.exe" } },
+        { "label": "Settings",  "icon": "gear", "action": { "type": "open", "target": "ms-settings:" } },
+        { "label": "Sound",     "icon": "sound", "action": { "type": "open", "target": "ms-settings:sound" } },
+        { "label": "Terminal",  "icon": "terminal", "action": { "type": "open", "target": "wt.exe" } },
+        { "label": "Mute PC",   "icon": "sound", "cap": "dark", "action": { "type": "keys", "keys": "VolumeMute" } },
+        { "label": "Vol down",  "icon": "voldown", "action": { "type": "keys", "keys": "VolumeDown" } },
+        { "label": "Vol up",    "icon": "volup", "action": { "type": "keys", "keys": "VolumeUp" } },
+        { "label": "Play/Pause","icon": "play", "action": { "type": "keys", "keys": "PlayPause" } },
+        { "label": "Game mode", "icon": "pad", "cap": "orange", "action": { "type": "game" } },
+        { "label": "Theme",     "icon": "contrast", "action": { "type": "theme" } }
+      ]
+    },
+    { "name": "Numpad", "type": "numpad" }
+  ]
+}

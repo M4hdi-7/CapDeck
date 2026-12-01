@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customize · CapDeck</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#f3f4f6;color:#1d1f23;font:14px/1.4 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:56px minmax(0,1fr)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+header{display:flex;align-items:center;gap:8px;padding:0 18px;background:#fff;border-bottom:1px solid #e3e5e8;min-width:0}
+header b{font-size:15px;margin-right:12px;white-space:nowrap}
+#tabs{display:flex;gap:4px;overflow-x:auto;min-width:0}
+.ptab{height:34px;padding:0 14px;border-radius:8px;font-weight:600;color:#4b5058;white-space:nowrap}
+.ptab[aria-pressed=true]{background:#1d1f23;color:#fff}
+.ptab.add{color:#c05a00}
+#status{margin-left:auto;font-size:13px;font-weight:600;color:#2d7a45;white-space:nowrap}
+#status.err{color:#c62828}
+.gbtn{height:34px;padding:0 13px;border-radius:8px;border:1px solid #d6d9de;font-weight:600;font-size:13px;background:#fff;white-space:nowrap}
+.gbtn:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.canvas{padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.pagebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pagebar input{height:34px;width:200px;border:1px solid #d6d9de;border-radius:8px;padding:0 10px;background:#fff}
+.case{background:linear-gradient(180deg,#222326,#161719);border-radius:16px;padding:18px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,100px);gap:12px}
+.np{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,56px);gap:9px}
+.k{--f1:#bcbfc2;--f2:#a9acb0;--side:#6c6f73;--hl:rgba(255,255,255,.55);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:11px;color:#1f2124;font-weight:700;font-size:12.5px;background:linear-gradient(var(--f1),var(--f2));box-shadow:inset 0 1px 0 var(--hl),0 4px 0 var(--side),0 6px 9px rgba(0,0,0,.35);cursor:pointer;user-select:none;min-width:0}
+.k.r2{--f1:#8b8f94;--f2:#787c81;--side:#4b4e52;--hl:rgba(255,255,255,.3);color:#f4f5f6}
+.k.r3{--f1:#55595e;--f2:#43464b;--side:#232427;--hl:rgba(255,255,255,.16);color:#eceef0}
+.k.orange{--f1:#ff9a3c;--f2:#f27a0c;--side:#b45309;--hl:rgba(255,255,255,.45);color:#fff}
+.k.red{--f1:#f26b6b;--f2:#dc2626;--side:#991b1b;--hl:rgba(255,255,255,.35);color:#fff}
+.k svg{width:24px;height:24px}
+.k img{width:30px;height:30px;object-fit:contain}
+.k .em{font-size:20px;font-weight:800;line-height:1}
+.k .lbl{max-width:100%;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k.sel,.slot.sel{outline:3px solid #ff8a1f;outline-offset:3px}
+.k.drop,.slot.drop{outline:3px dashed #8fb3ff;outline-offset:3px}
+.slot{border-radius:11px;background:rgba(255,255,255,.03);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05);display:grid;place-items:center;color:#5d6066;font-weight:600;font-size:12.5px;cursor:pointer}
+.slot.sel{color:#ffb36b}
+.hint{font-size:12.5px;color:#6b7078;max-width:720px}
+aside{border-left:1px solid #e3e5e8;background:#fff;padding:18px;overflow:auto}
+aside h3{margin:0 0 14px;font-size:16px}
+.fld{margin-bottom:14px}
+.fld>label{display:block;font-size:12px;font-weight:700;color:#5b6068;margin-bottom:5px}
+.fld input,.fld select{width:100%;height:36px;border:1px solid #d6d9de;border-radius:8px;padding:0 10px;background:#fff}
+.apps{border:1px solid #d6d9de;border-radius:8px;overflow:hidden}
+.apps input{border:0!important;border-bottom:1px solid #e3e5e8!important;border-radius:0!important}
+.applist{max-height:240px;overflow:auto}
+.app{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;text-align:left}
+.app:hover{background:#f3f4f6}
+.app[aria-pressed=true]{background:#fff1e3}
+.app img{width:22px;height:22px;object-fit:contain;flex:none}
+.rec{display:flex;gap:6px}
+.rec input{flex:1}
+.rec .gbtn.on{background:#1d1f23;color:#fff;border-color:#1d1f23}
+.sw{display:flex;gap:8px}
+.sw button{height:32px;padding:0 12px;border-radius:8px;border:1px solid #d6d9de;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.sw button i{width:12px;height:12px;border-radius:3px}
+.sw button[aria-pressed=true]{border-color:#1d1f23;box-shadow:inset 0 0 0 1px #1d1f23}
+.del{width:100%;height:36px;border-radius:8px;border:1px solid #f1b4b4;color:#c62828;font-weight:700;margin-top:4px}
+.addform{display:flex;gap:6px;align-items:center}
+.addform input{height:34px;width:150px;border:1px solid #d6d9de;border-radius:8px;padding:0 10px}
+.note{font-size:12.5px;color:#6b7078;margin:0 0 12px}
+.autobar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:#4b5058;max-width:720px}
+.autobar>b{font-weight:600}
+.chk{display:flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid #d6d9de;border-radius:8px;background:#fff;font-weight:600;cursor:pointer}
+.chk input{margin:0;accent-color:#ff8a1f}
+.chip{display:flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 10px;border:1px solid #ff8a1f;border-radius:8px;background:#fff7ef;font-weight:600}
+.chip button{width:20px;height:20px;border-radius:5px;color:#9a4a00;font-weight:800}
+.chip button:hover{background:#ffe3c7}
+.autobar select{height:32px;border:1px solid #d6d9de;border-radius:8px;padding:0 8px;background:#fff;max-width:220px}
+</style>
+</head>
+<body>
+<header>
+  <b>CapDeck · Customize</b>
+  <div id="tabs"></div>
+  <span id="status">Loading…</span>
+  <button class="gbtn" id="undo" disabled>Undo</button>
+</header>
+<main>
+  <section class="canvas">
+    <div class="pagebar" id="pagebar"></div>
+    <div class="autobar" id="autobar"></div>
+    <div class="case" id="case"></div>
+    <div class="hint" id="hint"></div>
+  </section>
+  <aside id="side"></aside>
+</main>
+<script>
+(function () {
+  'use strict';
+  var GLYPH = {
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    keys: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+    play: '<path d="M7 4.5v15l13-7.5z" fill="currentColor" stroke="none"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    hand: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L3.6 14a1.5 1.5 0 0 1 2.5-1.6L8 14.5"/>',
+    leave: '<path d="M3.5 14.5c4.7-4.7 12.3-4.7 17 0l-2.3 2.3-3.2-1.3v-2.6a9 9 0 0 0-6 0v2.6l-3.2 1.3z" fill="currentColor" stroke="none"/>',
+    pad: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>',
+    contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+    snip: '<path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/>',
+    desk: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    sound: '<path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    volup: '<path d="M10 5L5 9H2v6h3l5 4z" fill="currentColor"/><path d="M17 9v6M14 12h6"/>',
+    voldown: '<path d="M10 5L5 9H2v6h3l5 4z" fill="currentColor"/><path d="M14 12h6"/>',
+    terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+    note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+    next: '<path d="M12.5 6.5v11L21 12zM3 6.5v11L11.5 12z" fill="currentColor" stroke="none"/>',
+    prev: '<path d="M11.5 6.5v11L3 12zM21 6.5v11L12.5 12z" fill="currentColor" stroke="none"/>'
+  };
+  function ic(n) { return GLYPH[n] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + GLYPH[n] + '</svg>' : ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // What a key can do. Each kind knows how to make a fresh action, its default label/icon/colour.
+  var MEDIA = { PlayPause: 'Play / Pause', NextTrack: 'Next track', PrevTrack: 'Previous track', VolumeUp: 'Volume up', VolumeDown: 'Volume down', VolumeMute: 'Mute PC' };
+  var STATS = { cpu: 'CPU', ram: 'RAM', battery: 'Battery', disk: 'Disk', net: 'Network', clock: 'Clock' };
+  var STAT_TAP = { cpu: 'Task Manager', ram: 'Task Manager', battery: 'battery settings', disk: 'storage settings', net: 'network settings' };
+  var MEDIA_ICON = { PlayPause: 'play', NextTrack: 'next', PrevTrack: 'prev', VolumeUp: 'volup', VolumeDown: 'voldown', VolumeMute: 'sound' };
+  var KINDS = [
+    ['app', 'Open an app', function () { return { type: 'app' }; }, 'App', 'app'],
+    ['web', 'Open a website', function () { return { type: 'open', target: 'https://' }; }, 'Website', 'globe'],
+    ['folder', 'Open a folder or file', function () { return { type: 'open', target: '' }; }, 'Folder', 'folder'],
+    ['shortcut', 'Keyboard shortcut', function () { return { type: 'keys', keys: '' }; }, 'Shortcut', 'keys'],
+    ['media', 'Media key', function () { return { type: 'keys', keys: 'PlayPause' }; }, 'Play / Pause', 'play'],
+    ['lock', 'Lock PC', function () { return { type: 'system', cmd: 'lock' }; }, 'Lock PC', 'lock'],
+    ['display', 'Turn the display off', function () { return { type: 'system', cmd: 'displayOff' }; }, 'Display off', 'moon'],
+    ['mic', 'Mic mute', function () { return { type: 'mic' }; }, 'Mic', 'mic'],
+    ['hand', 'Raise hand (Teams)', function () { return { type: 'teams', cmd: 'hand' }; }, 'Raise hand', 'hand'],
+    ['leave', 'Leave call (Teams)', function () { return { type: 'teams', cmd: 'leave' }; }, 'Leave', 'leave', 'red'],
+    ['type', 'Type on PC', function () { return { type: 'type' }; }, 'Type on PC', 'keys'],
+    ['game', 'Game mode', function () { return { type: 'game' }; }, 'Game mode', 'pad', 'orange'],
+    ['stat', 'Live info (CPU, RAM, battery…)', function () { return { type: 'stat', stat: 'cpu' }; }, 'CPU', 'pulse'],
+    ['theme', 'Light / dark theme', function () { return { type: 'theme' }; }, 'Theme', 'contrast']
+  ];
+  function kindOf(a) {
+    if (!a) return '';
+    switch (a.type) {
+      case 'app': return 'app';
+      case 'open': return /^https?:/i.test(a.target || '') ? 'web' : 'folder';
+      case 'keys': return MEDIA[a.keys] ? 'media' : 'shortcut';
+      case 'system': return a.cmd === 'lock' ? 'lock' : 'display';
+      case 'mic': return 'mic';
+      case 'teams': return a.cmd === 'leave' ? 'leave' : 'hand';
+      default: return a.type;
+    }
+  }
+  function kind(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i]; return null; }
+
+  var deck = null, history = [], apps = null, ST = { page: 0, sel: 0, q: '', recording: false, adding: false };
+  var saveTimer = 0;
+
+  function page() { return deck.pages[ST.page]; }
+  function slots(p) { var b = (p.buttons || []).slice(); while (b.length < 12) b.push(null); return b.slice(0, 12); }
+
+  // ---------- saving ----------
+  function setStatus(text, err) { var s = $('status'); s.textContent = text; s.className = err ? 'err' : ''; }
+
+  // Only complete keys are saved; a half-made key (an app not picked yet) stays in the editor until it's complete.
+  function complete(b) {
+    if (!b || !b.action) return false;
+    var a = b.action;
+    if (a.type === 'app') return !!(a.path || a.aumid);
+    if (a.type === 'open') return !!a.target && a.target !== 'https://';
+    if (a.type === 'keys') return !!a.keys;
+    return true;
+  }
+  function forSave() {
+    var d = clone(deck);
+    d.pages.forEach(function (p) {
+      if (p.type === 'numpad') { delete p.buttons; return; }
+      var b = slots(p).map(function (x) { return complete(x) ? x : null; });
+      while (b.length && b[b.length - 1] === null) b.pop();
+      p.buttons = b;
+    });
+    return d;
+  }
+  function change(fn, immediate) {
+    history.push(clone(deck));
+    if (history.length > 50) history.shift();
+    $('undo').disabled = false;
+    fn();
+    render();
+    scheduleSave(immediate ? 0 : 500);
+  }
+  function scheduleSave(ms) {
+    clearTimeout(saveTimer);
+    setStatus('Saving…');
+    saveTimer = setTimeout(save, ms);
+  }
+  function save() {
+    fetch('/api/deck', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CapDeck': '1' }, body: JSON.stringify(forSave()) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) { if (res.ok) setStatus('Saved · on the phone'); else setStatus(res.j.error || 'Not saved', true); })
+      .catch(function () { setStatus('CapDeck isn\'t running', true); });
+  }
+  $('undo').addEventListener('click', function () {
+    if (!history.length) return;
+    deck = history.pop();
+    $('undo').disabled = !history.length;
+    if (ST.page >= deck.pages.length) ST.page = 0;
+    render();
+    scheduleSave(0);
+  });
+
+  // ---------- rendering ----------
+  function iconSource(a) { return a && (a.path || a.aumid) || ''; }
+  function face(b) {
+    var a = b.action || {};
+    if ((b.icon === 'app' || (!b.icon && a.type === 'app')) && iconSource(a)) return '<img src="/appicon?s=' + encodeURIComponent(iconSource(a)) + '" alt="">';
+    if (b.icon && GLYPH[b.icon]) return ic(b.icon);
+    if (b.icon && b.icon !== 'app') return '<span class="em">' + esc(b.icon) + '</span>';
+    return '<span class="em">' + esc((b.label || '?').charAt(0)) + '</span>';
+  }
+
+  function render() {
+    // tabs
+    $('tabs').innerHTML = deck.pages.map(function (p, i) {
+      return '<button class="ptab" data-p="' + i + '" aria-pressed="' + (i === ST.page) + '">' + esc(p.name) + '</button>';
+    }).join('') + (ST.adding
+      ? '<span class="addform"><input id="newname" placeholder="Page name" value=""><button class="gbtn" data-newpage="keys">Keys</button><button class="gbtn" data-newpage="numpad">Numpad</button><button class="gbtn" data-cancel="1">Cancel</button></span>'
+      : (deck.pages.length < 6 ? '<button class="ptab add" data-add="1">+ Page</button>' : ''));
+    if (ST.adding) setTimeout(function () { var n = $('newname'); if (n) n.focus(); });
+
+    var p = page();
+    $('pagebar').innerHTML = '<input id="pname" value="' + esc(p.name) + '" aria-label="Page name">' +
+      '<button class="gbtn" data-move="-1"' + (ST.page === 0 ? ' disabled' : '') + '>← Move</button>' +
+      '<button class="gbtn" data-move="1"' + (ST.page === deck.pages.length - 1 ? ' disabled' : '') + '>Move →</button>' +
+      '<button class="gbtn" data-delpage="1"' + (deck.pages.length < 2 ? ' disabled' : '') + '>Delete page</button>';
+
+    renderAuto(p);
+
+    if (p.type === 'numpad') {
+      var keys = [['/', 1, 1], ['*', 2, 1], ['−', 3, 1], ['⌫', 4, 1], ['7', 1, 2], ['8', 2, 2], ['9', 3, 2], ['+', 4, 2, 't'], ['4', 1, 3], ['5', 2, 3], ['6', 3, 3], ['1', 1, 4], ['2', 2, 4], ['3', 3, 4], ['Enter', 4, 4, 't'], ['0', 1, 5, 'w'], ['.', 3, 5]];
+      $('case').innerHTML = '<div class="np">' + keys.map(function (k) {
+        var cls = k[0] === 'Enter' ? 'orange' : k[2] >= 4 ? 'r3' : k[2] >= 2 ? 'r2' : '';
+        return '<div class="k ' + cls + '" style="cursor:default;font-size:18px;grid-column:' + k[1] + (k[3] === 'w' ? ' / span 2' : '') + ';grid-row:' + k[2] + (k[3] === 't' ? ' / span 2' : '') + '">' + esc(k[0]) + '</div>';
+      }).join('') + '</div>';
+      $('hint').textContent = 'The numpad has a fixed layout. Rename, move or delete the page above.';
+      $('side').innerHTML = '<h3>Numpad page</h3><p class="note">Sends real numpad keys to the laptop. ⌫ repeats while held on the phone.</p>';
+      return;
+    }
+
+    $('case').innerHTML = '<div class="grid">' + slots(p).map(function (b, i) {
+      var row = Math.floor(i / 4);
+      if (!b) return '<div class="slot' + (ST.sel === i ? ' sel' : '') + '" data-i="' + i + '" draggable="false">' + (ST.sel === i ? '+ Add here' : '') + '</div>';
+      var colour = b.cap === 'orange' || b.cap === 'red' ? b.cap : (row === 1 ? 'r2' : row === 2 ? 'r3' : '');
+      return '<div class="k ' + colour + (ST.sel === i ? ' sel' : '') + '" data-i="' + i + '" draggable="true">' + face(b) + '<span class="lbl">' + esc(b.label) + '</span></div>';
+    }).join('') + '</div>';
+    $('hint').textContent = 'Click a key to change it, or an empty slot to add one. Drag keys to swap them. Changes reach the phone straight away.';
+    renderSide();
+  }
+
+  // "Show this page by itself": during a Teams call, or when chosen apps come to the front on the laptop.
+  var windows = null;
+  function renderAuto(p) {
+    var apps = p.followApps || [];
+    var opts = (windows || []).filter(function (w) { return apps.map(lc).indexOf(lc(w.process)) < 0; });
+    $('autobar').innerHTML = '<b>Show this page by itself:</b>' +
+      '<label class="chk"><input type="checkbox" id="duringcall"' + (p.duringCall ? ' checked' : '') + '> During a Teams call</label>' +
+      apps.map(function (a, i) { return '<span class="chip">' + esc(appName(a)) + ' in front<button data-unfollow="' + i + '" aria-label="Remove">×</button></span>'; }).join('') +
+      '<select id="follow"><option value="">' + (windows ? '+ When an app is in front…' : 'Loading open apps…') + '</option>' +
+      opts.map(function (w) { return '<option value="' + esc(w.process) + '">' + esc(w.name) + '</option>'; }).join('') + '</select>';
+    if (!windows) loadWindows();
+  }
+  function lc(s) { return String(s || '').toLowerCase(); }
+  function appName(proc) { var w = (windows || []).filter(function (x) { return lc(x.process) === lc(proc); })[0]; return w ? w.name : proc; }
+  function loadWindows() {
+    if (loadWindows.busy) return;
+    loadWindows.busy = true;
+    fetch('/api/windows').then(function (r) { return r.json(); }).then(function (j) { windows = j; loadWindows.busy = false; renderAuto(page()); })
+      .catch(function () { loadWindows.busy = false; });
+  }
+  // The list only shows open apps: refresh it when you come back to this tab after opening one.
+  window.addEventListener('focus', function () { if (deck && (!document.activeElement || document.activeElement.id !== 'follow')) loadWindows(); });
+
+  function renderSide() {
+    var p = page(), b = slots(p)[ST.sel], el = $('side');
+    var current = b ? kindOf(b.action) : '';
+    var html = '<h3>' + (b ? esc(b.label || 'New key') : 'Empty slot') + '</h3>' +
+      '<div class="fld"><label for="kind">What it does</label><select id="kind"><option value="">Choose…</option>' +
+      KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === current ? ' selected' : '') + '>' + esc(k[1]) + '</option>'; }).join('') + '</select></div>';
+    if (b) {
+      var a = b.action || {};
+      if (current === 'app') {
+        html += '<div class="fld"><label>App</label><div class="apps"><input id="q" placeholder="Search apps" value="' + esc(ST.q) + '"><div class="applist" id="applist"></div></div></div>';
+      } else if (current === 'web') {
+        html += '<div class="fld"><label for="target">Website address</label><input id="target" value="' + esc(a.target) + '" placeholder="https://"></div>';
+      } else if (current === 'folder') {
+        html += '<div class="fld"><label for="target">Folder or file</label><input id="target" value="' + esc(a.target) + '" placeholder="C:\\Users\\you\\Documents  or  shell:Downloads"></div>';
+      } else if (current === 'shortcut') {
+        html += '<div class="fld"><label for="keys">Keys</label><div class="rec"><input id="keys" value="' + esc(a.keys) + '" placeholder="Ctrl+Shift+S"><button class="gbtn' + (ST.recording ? ' on' : '') + '" id="record">' + (ST.recording ? 'Press keys…' : 'Record') + '</button></div></div>';
+      } else if (current === 'stat') {
+        html += '<div class="fld"><label for="stat">Shows</label><select id="stat">' + Object.keys(STATS).map(function (s) { return '<option value="' + s + '"' + (a.stat === s ? ' selected' : '') + '>' + STATS[s] + '</option>'; }).join('') + '</select></div>' +
+          '<p class="note">Updates live on the phone.' + (STAT_TAP[a.stat] ? ' Tapping it opens ' + STAT_TAP[a.stat] + '.' : '') + '</p>';
+      } else if (current === 'media') {
+        html += '<div class="fld"><label for="media">Key</label><select id="media">' + Object.keys(MEDIA).map(function (m) { return '<option value="' + m + '"' + (a.keys === m ? ' selected' : '') + '>' + MEDIA[m] + '</option>'; }).join('') + '</select></div>';
+      }
+      html += '<div class="fld"><label for="label">Label</label><input id="label" value="' + esc(b.label) + '"></div>' +
+        '<div class="fld"><label>Colour</label><div class="sw">' +
+        [['', 'Normal', '#a9acb0'], ['orange', 'Orange', '#f27a0c'], ['red', 'Red', '#dc2626']].map(function (c) {
+          var on = (b.cap === 'orange' || b.cap === 'red' ? b.cap : '') === c[0];
+          return '<button data-cap="' + c[0] + '" aria-pressed="' + on + '"><i style="background:' + c[2] + '"></i>' + c[1] + '</button>';
+        }).join('') + '</div></div>' +
+        (complete(b) ? '' : '<p class="note">Finish this key (pick the ' + (current === 'app' ? 'app' : 'details') + ') and it appears on the phone.</p>') +
+        '<button class="del" id="remove">Remove key</button>';
+    }
+    el.innerHTML = html;
+    if (current === 'app') renderApps();
+  }
+
+  function renderApps() {
+    var list = $('applist');
+    if (!list) return;
+    if (!apps) { list.innerHTML = '<p class="note" style="padding:10px">Loading apps…</p>'; loadApps(); return; }
+    var b = slots(page())[ST.sel], a = (b && b.action) || {}, q = ST.q.toLowerCase();
+    list.innerHTML = apps.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; }).map(function (x, i) {
+      var src = x.path || x.aumid, on = (a.path && a.path === x.path) || (a.aumid && a.aumid === x.aumid);
+      return '<button class="app" data-app="' + apps.indexOf(x) + '" aria-pressed="' + !!on + '"><img loading="lazy" src="/appicon?s=' + encodeURIComponent(src) + '" alt="">' + esc(x.name) + '</button>';
+    }).join('') || '<p class="note" style="padding:10px">No app matches.</p>';
+  }
+  function loadApps() {
+    if (loadApps.busy) return;
+    loadApps.busy = true;
+    fetch('/api/apps').then(function (r) { return r.json(); }).then(function (j) { apps = j; renderApps(); });
+  }
+
+  // ---------- editing ----------
+  function setKey(fn, immediate) {
+    change(function () {
+      var p = page(), b = slots(p);
+      fn(b);
+      p.buttons = b;
+    }, immediate);
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button,[data-i]');
+    if (!t) return;
+    if (t.dataset.p !== undefined) { ST.page = +t.dataset.p; ST.sel = 0; ST.q = ''; ST.recording = false; ST.adding = false; render(); return; }
+    if (t.dataset.add) { ST.adding = true; render(); return; }
+    if (t.dataset.cancel) { ST.adding = false; render(); return; }
+    if (t.dataset.newpage) {
+      var name = ($('newname').value || '').trim() || (t.dataset.newpage === 'numpad' ? 'Numpad' : 'Page ' + (deck.pages.length + 1));
+      change(function () {
+        deck.pages.push(t.dataset.newpage === 'numpad' ? { name: name, type: 'numpad' } : { name: name, buttons: [] });
+        ST.page = deck.pages.length - 1; ST.sel = 0; ST.adding = false;
+      }, true);
+      return;
+    }
+    if (t.dataset.move) {
+      var to = ST.page + +t.dataset.move;
+      change(function () { var p = deck.pages.splice(ST.page, 1)[0]; deck.pages.splice(to, 0, p); ST.page = to; }, true);
+      return;
+    }
+    if (t.dataset.delpage) {
+      if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Click again to delete'; return; }
+      change(function () { deck.pages.splice(ST.page, 1); ST.page = Math.max(0, ST.page - 1); ST.sel = 0; }, true);
+      return;
+    }
+    if (t.dataset.i !== undefined) { ST.sel = +t.dataset.i; ST.q = ''; ST.recording = false; render(); return; }
+    if (t.dataset.app !== undefined) {
+      var x = apps[+t.dataset.app];
+      setKey(function (b) {
+        var k = b[ST.sel];
+        k.action = x.path ? { type: 'app', path: x.path } : { type: 'app', aumid: x.aumid };
+        k.icon = 'app';
+        k.label = x.name;
+      }, true);
+      return;
+    }
+    if (t.dataset.unfollow !== undefined) { var ui = +t.dataset.unfollow; change(function () { var p = page(); p.followApps.splice(ui, 1); if (!p.followApps.length) delete p.followApps; }, true); return; }
+    if (t.dataset.cap !== undefined) { setKey(function (b) { if (t.dataset.cap) b[ST.sel].cap = t.dataset.cap; else delete b[ST.sel].cap; }, true); return; }
+    if (t.id === 'remove') { setKey(function (b) { b[ST.sel] = null; }, true); return; }
+    if (t.id === 'record') { ST.recording = !ST.recording; renderSide(); if (ST.recording) $('keys').focus(); return; }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'kind') {
+      var k = kind(e.target.value);
+      setKey(function (b) {
+        if (!k) { b[ST.sel] = null; return; }
+        var old = b[ST.sel];
+        b[ST.sel] = { label: k[3], icon: k[4], action: k[2]() };
+        if (k[5]) b[ST.sel].cap = k[5];
+        else if (old && old.cap) b[ST.sel].cap = old.cap;
+      }, true);
+      ST.q = '';
+    }
+    if (e.target.id === 'duringcall') {
+      var on = e.target.checked;
+      change(function () { deck.pages.forEach(function (p, i) { if (i === ST.page && on) p.duringCall = true; else delete p.duringCall; }); }, true);
+    }
+    if (e.target.id === 'follow' && e.target.value) {
+      var proc = e.target.value;
+      change(function () { deck.pages.forEach(function (p, i) { if (p.followApps) { p.followApps = p.followApps.filter(function (a) { return lc(a) !== lc(proc); }); if (!p.followApps.length) delete p.followApps; } }); var p = page(); (p.followApps = p.followApps || []).push(proc); }, true);
+    }
+    if (e.target.id === 'stat') {
+      var st = e.target.value;
+      setKey(function (b) { var k = b[ST.sel]; if (!k.label || k.label === STATS[k.action.stat]) k.label = STATS[st]; k.action.stat = st; }, true);
+    }
+    if (e.target.id === 'media') {
+      var m = e.target.value;
+      setKey(function (b) { var k = b[ST.sel]; k.action.keys = m; k.label = MEDIA[m]; k.icon = MEDIA_ICON[m]; }, true);
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var id = e.target.id, v = e.target.value;
+    if (id === 'q') { ST.q = v; renderApps(); return; }
+    if (id === 'pname') { change(function () { page().name = v; }); var pn = $('pname'); pn.focus(); pn.setSelectionRange(v.length, v.length); return; }
+    if (id === 'label') { setKey(function (b) { b[ST.sel].label = v; }); $('label').focus(); $('label').setSelectionRange(v.length, v.length); return; }
+    if (id === 'target') { setKey(function (b) { b[ST.sel].action.target = v.trim(); }); var t = $('target'); t.focus(); t.setSelectionRange(v.length, v.length); return; }
+    if (id === 'keys' && !ST.recording) { setKey(function (b) { b[ST.sel].action.keys = v.trim(); }); var k = $('keys'); k.focus(); k.setSelectionRange(v.length, v.length); }
+  });
+
+  // Recording a shortcut: the next key combination pressed in the box.
+  var KEYNAME = { ' ': 'Space', Escape: 'Esc', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Delete: 'Delete', Backspace: 'Backspace', Enter: 'Enter', Tab: 'Tab', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert', PrintScreen: 'PrintScreen' };
+  document.addEventListener('keydown', function (e) {
+    if (!ST.recording || e.target.id !== 'keys') return;
+    if (['Control', 'Shift', 'Alt', 'Meta'].indexOf(e.key) >= 0) return;
+    e.preventDefault();
+    var name = KEYNAME[e.key] || (/^F\d{1,2}$/.test(e.key) ? e.key : e.key.length === 1 ? e.key.toUpperCase() : null);
+    if (!name) return;
+    var combo = (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + (e.metaKey ? 'Win+' : '') + name;
+    ST.recording = false;
+    setKey(function (b) { b[ST.sel].action.keys = combo; if (b[ST.sel].label === 'Shortcut') b[ST.sel].label = combo; }, true);
+  });
+
+  // Drag a key onto another slot to swap them.
+  var dragFrom = null;
+  document.addEventListener('dragstart', function (e) { var t = e.target.closest('[data-i]'); if (!t) return; dragFrom = +t.dataset.i; try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (x) { } });
+  document.addEventListener('dragover', function (e) { var t = e.target.closest('.grid [data-i]'); if (!t || dragFrom === null) return; e.preventDefault(); document.querySelectorAll('.drop').forEach(function (d) { d.classList.remove('drop'); }); t.classList.add('drop'); });
+  document.addEventListener('drop', function (e) {
+    var t = e.target.closest('.grid [data-i]');
+    if (!t || dragFrom === null) return;
+    e.preventDefault();
+    var from = dragFrom, to = +t.dataset.i;
+    dragFrom = null;
+    if (from === to) { render(); return; }
+    ST.sel = to;
+    setKey(function (b) { var x = b[from]; b[from] = b[to]; b[to] = x; }, true);
+  });
+  document.addEventListener('dragend', function () { dragFrom = null; document.querySelectorAll('.drop').forEach(function (d) { d.classList.remove('drop'); }); });
+
+  fetch('/api/deck').then(function (r) { return r.json(); }).then(function (d) {
+    deck = d;
+    deck.pages = deck.pages || [{ name: 'Main', buttons: [] }];
+    setStatus('Saved');
+    render();
+  }).catch(function () { setStatus('Couldn\'t load the deck', true); });
+})();
+</script>
+</body>
+</html>

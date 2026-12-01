@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CapDeck">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#d4d4cf">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>CapDeck</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="stage"><div id="ui"></div>
+  <div class="xp" id="xp" hidden></div>
+  <div class="rest" id="rest" hidden></div>
+  <div class="ov" id="ov" hidden>
+    <div class="sheet" role="dialog" aria-label="Type on laptop">
+      <textarea id="txt" placeholder="Type here, then send it to the laptop" autocapitalize="sentences" autocomplete="off" autocorrect="on" spellcheck="true"></textarea>
+      <div class="sacts">
+        <button class="cap-orange" data-s="type">Type it</button>
+        <button data-s="clip">Copy</button>
+        <button data-s="close">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="rotate"><div><b>Turn the phone sideways</b><span>CapDeck works in landscape.</span></div></div>
+<script src="/app.js"></script>
+</body>
+</html>

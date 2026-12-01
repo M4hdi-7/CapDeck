@@ -259,11 +259,12 @@
     xp.innerHTML =
       '<div class="xglow" id="xglow"></div><div class="xshade"></div>' +
       '<div class="xwrap"><div class="xlc">' + artHtml('xart') +
-      '<div class="xmeta"><div class="xtop"><button class="xk xclose" data-xclose="1" aria-label="Close">' + ic('close') + '</button>' +
-      '<span class="xtr">' + (sp ? '<button class="xk xheart" data-sp="like" aria-label="Like">' + ic('heart') + '</button>' : '') +
-      '<button class="xk xqk' + (queueShown() ? ' on' : '') + '" data-qt="1" aria-label="Show or hide Up next">' + ic('queue') + '</button></span></div>' + srcHtml() +
-      '<div class="xt">' + esc(M.title || 'Unknown title') + '</div><div class="xa">' + esc(M.artist) + '</div>' +
-      '<div class="xal">' + esc(M.album && M.album !== M.title ? M.album : '') + '</div><div class="xnext" id="xnext"></div></div>' +
+      '<div class="xkeys"><button class="xk xclose" data-xclose="1" aria-label="Close">' + ic('close') + '</button><i class="sp"></i>' +
+      (sp ? '<button class="xk xheart" data-sp="like" aria-label="Like">' + ic('heart') + '</button>' : '') +
+      '<button class="xk xqk' + (queueShown() ? ' on' : '') + '" data-qt="1" aria-label="Show or hide Up next">' + ic('queue') + '</button></div>' +
+      '<div class="xinfo">' + srcHtml() + '<div class="xt">' + esc(M.title || 'Unknown title') + '</div><div class="xa">' + esc(M.artist) + '</div>' +
+      '<div class="xal">' + esc(M.album && M.album !== M.title ? M.album : '') + '</div></div>' +
+      '<button class="xnext" id="xnext" data-qt="1" aria-label="Show Up next" hidden></button>' +
       '<div class="xsc">' + scrubHtml() + '</div>' +
       '<div class="xctl">' +
       (sp ? '<button class="xk xs" data-sp="shuffle" aria-label="Shuffle">' + ic('shuffle') + '</button>' : '') +
@@ -343,7 +344,12 @@
 
   function renderQueue() {
     var nx = $('xnext');
-    if (nx) nx.innerHTML = Q.loaded && Q.items && Q.items.length ? '<span>Next</span>' + esc(Q.items[0].title) + (Q.items[0].artist ? ' · ' + esc(Q.items[0].artist) : '') : '';
+    if (nx) {
+      var q0 = Q.loaded && Q.items && Q.items[0];
+      nx.hidden = !q0;
+      nx.innerHTML = q0 ? (q0.art ? '<img src="' + esc(q0.art) + '" alt="">' : '<i class="qph"></i>') +
+        '<div><small>Up next</small><b>' + esc(q0.title) + (q0.artist ? ' · ' + esc(q0.artist) : '') + '</b></div>' + ic('queue') : '';
+    }
     var el = $('qlist');
     if (!el) return;
     var hint = $('qhint');
@@ -506,11 +512,19 @@
     msgTimer = setTimeout(function () { S.msg = null; renderStatus(); }, 1500);
   }
 
+  // When the tabs scroll, the edge with more tabs behind it fades out.
+  function tabFade() {
+    var el = $('tabs');
+    if (!el) return;
+    el.classList.toggle('more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    el.classList.toggle('more-l', el.scrollLeft > 2);
+  }
   function renderTabs() {
     var el = $('tabs');
     if (!el) return;
     el.hidden = S.pages.length < 2;
-    setTimeout(function () { var on = el.querySelector('[aria-pressed=true]'); if (on && el.scrollWidth > el.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, 0);
+    setTimeout(function () { var on = el.querySelector('[aria-pressed=true]'); if (on && el.scrollWidth > el.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); tabFade(); }, 0);
+    if (!el.onscroll) el.onscroll = tabFade;
     el.innerHTML = S.pages.map(function (p, i) {
       return '<button data-p="' + i + '" aria-pressed="' + (i === S.page) + '"' + (i === S.page && AP.auto === i ? ' class="auto"' : '') + '>' + esc(p.name) + '</button>';
     }).join('');

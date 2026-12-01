@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero.png" alt="Two phones running CapDeck: the key grid with music player and Claude card, and the big player with Spotify's Up next">
+  <img src="docs/hero-v2.png" alt="Two phones running CapDeck: the key grid with music player and Claude card, and the big player with Spotify's Up next">
 </p>
 
 A small tray app on your PC serves a web page to your phone over Wi-Fi. There's no app to install on the phone: open the link, add it to the home screen, and the old phone in your drawer becomes a control deck. It was built on an iPhone 6s in landscape and scales to other screens.
@@ -48,11 +48,11 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/player.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
-    <td width="50%"><img src="docs/tiles.png" alt="Live tiles page"><br><sub><b>Live tiles.</b> CPU, RAM, battery, clock, disk and network, measured only while they're on screen.</sub></td>
+    <td width="50%"><img src="docs/player-v2.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
+    <td width="50%"><img src="docs/tiles-v2.png" alt="Live tiles page"><br><sub><b>Live tiles.</b> CPU, RAM, battery, clock, disk and network, measured only while they're on screen.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/rest.png" alt="Rest screen with a keycap clock"><br><sub><b>Rest screen.</b> The time on four keycaps, with the song and Claude's state underneath.</sub></td>
+    <td width="50%"><img src="docs/rest-v2.png" alt="Rest screen with a keycap clock"><br><sub><b>Rest screen.</b> The time on four keycaps, with the song and Claude's state underneath.</sub></td>
     <td width="50%"><img src="docs/customize.png" alt="Customize page in the browser"><br><sub><b>Customize.</b> Pick apps from everything installed, record shortcuts, drag keys around. The phone updates as you edit.</sub></td>
   </tr>
 </table>

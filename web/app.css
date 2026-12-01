@@ -143,6 +143,9 @@ button:focus{outline:none}
 /* Page tabs keep their full names; when there are more than fit, the row scrolls sideways. */
 .tabs{display:flex;gap:5px;flex:0 1 auto;min-width:0;margin-left:auto;padding-bottom:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
+.tabs.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+.tabs.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px);mask-image:linear-gradient(90deg,transparent,#000 26px)}
+.tabs.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
 /* Page tabs are full-size keys, easy to hit even without swiping. */
 .tabs button{--d:4px;--d2:5px;--dp:3px;position:relative;flex:none;height:36px;min-width:48px;padding:0 7px;white-space:nowrap;border-radius:9px;font-size:12px;font-weight:800;color:#55554f}
 .tabs button[aria-pressed=true]{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #b3b3ac,0 1px 2px rgba(0,0,0,.2);color:#1d1d1f}
@@ -214,39 +217,39 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 .xglow{position:absolute;top:0;right:0;bottom:0;left:0;transition:background .8s}
 .xshade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(10,10,11,.2),rgba(10,10,11,.72) 62%)}
 .xwrap{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-columns:326px minmax(0,1fr);gap:12px;padding:12px}
-.xlc{display:grid;grid-template-columns:160px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:10px 12px;min-height:0}
-.xart{align-self:start;width:160px;height:160px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 14px 30px rgba(0,0,0,.55)}
+/* Up next shown: the cover centred with its keys beside it, the song underneath, transport at the bottom */
+.xlc{display:grid;grid-template-columns:minmax(0,1fr) 184px 46px minmax(0,1fr);grid-template-rows:184px auto minmax(0,1fr) auto auto;
+  grid-template-areas:". art keys ." "info info info info" ". . . ." "sc sc sc sc" "ctl ctl ctl ctl";column-gap:12px;row-gap:10px;min-height:0}
+.xart{grid-area:art;width:184px;height:184px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08);box-shadow:0 14px 30px rgba(0,0,0,.55)}
 .xart img{display:block;width:100%;height:100%;object-fit:cover}
 .xart.off{display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.4)}
 .xart .ic{width:48px;height:48px}
-.xmeta{display:flex;flex-direction:column;min-width:0}
-.xmeta .src{margin-top:10px;font-size:12px;color:#fff}
-.xt{font-size:17px;font-weight:800;line-height:1.15;margin-top:auto;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.xa{font-size:13px;color:rgba(255,255,255,.78);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xal{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.xkeys{grid-area:keys;display:flex;flex-direction:column;gap:9px}
+.xkeys .sp{flex:1}
+.xinfo{grid-area:info;min-width:0;text-align:center}
+.xinfo .src{display:none}
+.xt{font-size:17px;font-weight:800;line-height:1.18;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xa{font-size:13px;color:rgba(255,255,255,.75);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xal{display:none;font-size:13px;color:rgba(255,255,255,.5);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* frosted keys */
 .xk{--d:4px;--d2:6px;--dp:3px;--hl:rgba(255,255,255,.22);--side:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;position:relative;border-radius:10px;color:#fff;
   background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 var(--d) 0 rgba(0,0,0,.38),0 var(--d2) 10px rgba(0,0,0,.25);transition:transform .07s,box-shadow .07s}
 .xk.pr{transform:translateY(var(--dp));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 0 rgba(0,0,0,.38)}
 .xk:disabled{opacity:.4;cursor:default}
 .xk .ic{width:22px;height:22px}
-.xtop{display:flex;justify-content:space-between;gap:8px}
-.xtr{display:flex;gap:8px}
-.xqk{width:46px;height:32px}
-.xqk .ic{width:19px;height:19px}
+.xkeys .xk{width:46px;height:38px;flex:none}
+.xkeys .xk .ic{width:19px;height:19px}
+.xclose .ic{width:16px!important;height:16px!important}
 .xqk.on{color:var(--acc)}
-.xclose{width:46px;height:32px}
-.xclose .ic{width:16px;height:16px}
-.xheart{width:46px;height:32px}
-.xheart .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2}
+.xheart .ic{fill:none;stroke:currentColor;stroke-width:2}
 .xheart.on{color:var(--acc)}
 .xheart.on .ic{fill:currentColor}
-.xsc{grid-column:1/3}
+.xsc{grid-area:sc}
 .xsc .scrub{margin-top:0;padding-top:0}
 .xsc .track{height:5px;border-radius:3px;background:rgba(255,255,255,.2)}
 .xsc .track i{background:#fff}
 .xsc .times{color:rgba(255,255,255,.65)}
-.xctl{grid-column:1/3;display:flex;gap:8px;height:52px;margin-bottom:5px}
+.xctl{grid-area:ctl;display:flex;gap:8px;height:52px;margin-bottom:5px}
 .xctl .xk{flex:1}
 .xctl .xs{flex:none;width:42px}
 .xctl .xs .ic{width:19px;height:19px}
@@ -256,20 +259,29 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 .xs.on:after{content:"";position:absolute;bottom:6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc);box-shadow:0 0 5px var(--acc)}
 .xs em{display:none;position:absolute;top:9px;right:9px;font-style:normal;font-size:9px;font-weight:800}
 .xs.one em{display:block}
-.xnext{display:none}
-/* Up next hidden: the song gets the whole screen */
+/* the next song, as a small card that opens Up next (only when the list is hidden) */
+.xnext{grid-area:next;display:none;align-items:center;gap:10px;width:100%;min-width:0;height:50px;padding:6px 12px 6px 6px;border-radius:12px;text-align:left;color:#fff;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.xnext img,.xnext .qph{width:38px;height:38px;border-radius:4px;flex:none;background:rgba(255,255,255,.08)}
+.xnext div{min-width:0;flex:1}
+.xnext small{display:block;font-size:10.5px;font-weight:800;color:var(--acc);letter-spacing:.02em}
+.xnext b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xnext .ic{width:16px;height:16px;flex:none;opacity:.6}
+/* Up next hidden: big cover on the left; keys, the song and the next song stacked on the right */
 .xp.qoff .xwrap{grid-template-columns:minmax(0,1fr)}
 .xp.qoff .xq{display:none}
-.xp.qoff .xlc{grid-template-columns:226px minmax(0,1fr);gap:10px 18px}
+.xp.qoff .xlc{grid-template-columns:226px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto auto;
+  grid-template-areas:"art keys" "art info" "art next" "sc sc" "ctl ctl";column-gap:20px}
 .xp.qoff .xart{width:226px;height:226px}
+.xp.qoff .xkeys{flex-direction:row}
+.xp.qoff .xkeys .xk{height:34px}
+.xp.qoff .xinfo{align-self:center;text-align:left}
+.xp.qoff .xinfo .src{display:flex;font-size:13px;margin-bottom:8px}
 .xp.qoff .xt{font-size:26px;line-height:1.12}
-/* queue shown: the text follows the source line, level with the cover, instead of sinking to the bottom */
-.xp:not(.qoff) .xt{margin-top:10px;-webkit-line-clamp:3}
 .xp.qoff .xa{font-size:16px;margin-top:6px}
-.xp.qoff .xal{font-size:13px}
-.xp.qoff .xmeta .src{font-size:13px;margin-top:14px}
-.xp.qoff .xnext{display:block;margin-top:10px;font-size:12.5px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.xp.qoff .xnext span{font-weight:800;color:var(--acc);margin-right:6px}
+.xp.qoff .xal{display:block}
+.xp.qoff .xnext{display:flex}
+.xp.qoff .xnext[hidden]{display:none}
 .xp.qoff .xctl .xs{width:58px}
 /* Up next */
 .xq{position:relative;border-radius:14px;background:rgba(0,0,0,.4);box-shadow:0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;min-height:0;min-width:0;padding:10px 0 4px}

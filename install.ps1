@@ -31,15 +31,21 @@ if ($StartWithWindows) {
 }
 
 # The phone connects over Wi-Fi, so Windows must let CapDeck accept connections. Add a rule once (asks for admin).
+# Private networks only: the phone link is plain HTTP, so CapDeck shouldn't be reachable on cafe or hotel Wi-Fi.
 $allowed = Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue |
     Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object { $_.Enabled -eq 'True' -and $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' }
 if (-not $allowed) {
     'Windows will ask for permission to let the phone reach CapDeck on this network.'
     $cmd = "Get-NetFirewallApplicationFilter -Program '$exe' -ErrorAction SilentlyContinue | Get-NetFirewallRule | Remove-NetFirewallRule; " +
-           "New-NetFirewallRule -DisplayName 'CapDeck' -Direction Inbound -Program '$exe' -Protocol TCP -Action Allow -Profile Any | Out-Null; " +
+           "New-NetFirewallRule -DisplayName 'CapDeck' -Direction Inbound -Program '$exe' -Protocol TCP -Action Allow -Profile Private | Out-Null; " +
            "Get-NetFirewallApplicationFilter -Program '$old\PhoneDeck.exe' -ErrorAction SilentlyContinue | Get-NetFirewallRule | Remove-NetFirewallRule"
     try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $cmd }
     catch { 'Skipped. If the phone cannot connect, allow CapDeck in Windows Security > Firewall > Allow an app.' }
+}
+
+if (Get-NetConnectionProfile | Where-Object { $_.NetworkCategory -eq 'Public' }) {
+    'Your current network is set to Public, so the phone cannot reach CapDeck on it. If this is your home Wi-Fi,'
+    'set it to Private: Settings > Network & internet > Wi-Fi > (your network) > Private network.'
 }
 
 Start-Process $exe

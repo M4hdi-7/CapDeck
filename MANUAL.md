@@ -269,7 +269,7 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 
 | Problem | Try this |
 |---|---|
-| Phone says **Laptop offline** | Is the tray icon there? Same Wi-Fi? Windows may be blocking it: Windows Security → Firewall → Allow an app → CapDeck → tick **Private** and **Public** (many home Wi-Fi networks are set to Public). |
+| Phone says **Laptop offline** | Is the tray icon there? Same Wi-Fi? Is that Wi-Fi set to **Private** in Windows (Settings → Network & internet → Wi-Fi → your network)? CapDeck is only reachable on private networks. Still blocked: Windows Security → Firewall → Allow an app → CapDeck → tick **Private**. |
 | Phone says **Pairing key needed** | Pair again from the tray (QR code). |
 | Phone looks outdated | Close CapDeck in the iPhone app switcher and reopen it. |
 | Keys don't respond, page is dim | The laptop is unreachable; it reconnects by itself within 10 s once it's back. |

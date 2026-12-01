@@ -60,7 +60,7 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 ## Quick start
 
 1. **Download** `CapDeck-win-x64.zip` from [Releases](https://github.com/M4hdi-7/CapDeck/releases/latest), unzip it anywhere (for example `%LOCALAPPDATA%\Programs\CapDeck`) and run `CapDeck.exe`. No .NET install needed.
-2. **Allow it on your network** when Windows asks, including **public** networks if that's how your Wi-Fi is set. Otherwise the phone can't connect.
+2. **Allow it on private networks** when Windows asks. Your home Wi-Fi must be set to **Private** in Windows (Settings → Network & internet → Wi-Fi → your network → Private network); on public Wi-Fi such as cafés, CapDeck stays unreachable on purpose.
 3. **Pair your phone:** the QR code opens by itself the first time (later: tray icon → *Pair a phone*). Scan it, open the link, then **Share → Add to Home Screen** and open CapDeck from the new icon.
 
 Then set the phone's auto-lock to *Never* and keep it on a charger. On iPhone, *Guided Access* keeps it locked to CapDeck.
@@ -78,7 +78,7 @@ cd CapDeck
 .\install.ps1 -StartWithWindows
 ```
 
-This builds and installs to `%LOCALAPPDATA%\Programs\CapDeck`, adds a firewall rule (Windows asks for permission once), starts CapDeck and makes it start when you sign in.
+This builds and installs to `%LOCALAPPDATA%\Programs\CapDeck`, adds a firewall rule for private networks (Windows asks for permission once), starts CapDeck and makes it start when you sign in.
 
 </details>
 
@@ -92,14 +92,14 @@ Tray icon → **Customize deck…** opens the editor in your browser (it only wo
 
 ## Privacy and security
 
-- The phone and the PC talk directly over your Wi-Fi, and every phone request needs the pairing key from the QR code.
+- The phone and the PC talk directly over your Wi-Fi, and every phone request needs the pairing key from the QR code. The connection is plain HTTP, so use CapDeck on networks you trust: it's meant to be reachable on private networks only, never on café or hotel Wi-Fi.
 - The editor, the pairing page and the Claude hooks only answer the PC itself. Requests that arrive under another site's name are refused, so web pages can't reach CapDeck through DNS rebinding.
 - The only things that leave your PC:
   - artist and title of Spotify songs, sent to Apple's iTunes Search API for covers (you can turn this off)
   - Claude Code's access token, sent to `api.anthropic.com` to read your usage
   - requests to Spotify's Web API, if you connect it
 
-  Details are in the [manual, §9](MANUAL.md#9-files-and-privacy).
+  Details are in the [manual, §9](MANUAL.md#9-files-and-privacy). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Requirements
 

@@ -1013,6 +1013,8 @@
         // Flip the icon right away; the laptop confirms a moment later.
         M.pos = currentPos(); M.at = Date.now(); M.playing = !M.playing;
         all('[data-m="toggle"]').forEach(function (b) { b.innerHTML = ic(M.playing ? 'pause' : 'play'); });
+        // The bars and the source icon follow too; the laptop's answer won't redraw them since nothing "changed".
+        all('.src .eq, .src .sico, .src > i').forEach(function (el) { el.classList.toggle('on', M.playing); });
         syncTicker();
       }
       if (!send({ t: 'media', cmd: media })) toast('Laptop offline');

@@ -220,6 +220,26 @@
       '<div class="disp"><div class="mtop" data-x="1">' + artHtml('art') + '<div class="mside">' + srcHtml() +
       '<div class="mt">' + esc(title) + '</div><div class="ma">' + esc(sub) + '</div></div></div>' + scrubHtml() + '</div>' + controlsHtml();
     updateProgress(); updateFaders();
+    marquee(el);
+  }
+
+  // A title or artist too long for the player slides slowly to its end and back, so all of it can be read.
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function marquee(root) {
+    if (!root || calm) return;
+    var els = root.querySelectorAll('.mt,.ma');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], over = el.scrollWidth - el.clientWidth;
+      if (over <= 2 || !el.animate) continue;
+      el.classList.add('mq');
+      el.innerHTML = '<span>' + el.innerHTML + '</span>';
+      var dist = -(over + 6), ms = 7000 + over * 45;
+      el.firstChild.animate([
+        { transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: 0.2 },
+        { transform: 'translateX(' + dist + 'px)', offset: 0.5 }, { transform: 'translateX(' + dist + 'px)', offset: 0.7 },
+        { transform: 'translateX(0)', offset: 1 }
+      ], { duration: ms, iterations: Infinity, easing: 'ease-in-out' });
+    }
   }
 
   // ---------- expanded player ----------
@@ -408,11 +428,37 @@
     else sub = [CL.project, CL.detail].filter(Boolean).join(' · ') || 'Ready';
     if (CL.working > 1) sub += ' · ' + CL.working + ' sessions';
     el.className = 'cl st-' + st;
-    el.innerHTML = '<div class="cl-h"><i class="led ' + st + '"></i><span>Claude</span><span class="st">' + (CL.linked ? labels[st] : 'Not linked') + '</span><span class="tm" id="ctm"></span></div>' +
-      '<div class="cl-s">' + esc(sub) + '</div><div class="use">' + usageRow('5-hour', CL.h5) + usageRow('Week', CL.wk) + '</div>';
+    // The buddy is only replaced when the state changes, so its animation doesn't restart on every tool call.
+    var old = el.querySelector('.bud'), keep = old && old.getAttribute('data-st') === st ? old : null;
+    el.innerHTML = '<div class="cl-h"><span>Claude</span><span class="st">' + (CL.linked ? labels[st] : 'Not linked') + '</span><span class="tm" id="ctm"></span></div>' +
+      '<div class="cl-mid"><i class="budslot"></i><div class="cl-s">' + esc(sub) + '</div></div>' +
+      '<div class="use">' + usageRow('5-hour', CL.h5) + usageRow('Week', CL.wk) + '</div>';
+    var slot = el.querySelector('.budslot');
+    slot.parentNode.replaceChild(keep || buddy(st), slot);
     updateClaudeTimer();
     clearInterval(claudeTicker);
     if (CL.linked && (CL.state === 'working' || CL.state === 'waiting' || CL.state === 'done')) claudeTicker = setInterval(updateClaudeTimer, 1000);
+  }
+
+  // Claude's buddy: a little keycap with a face that acts out the state (original art, drawn here, no images).
+  var BUD_FACE = {
+    working: '<g class="eyes"><circle class="eye" cx="18" cy="21" r="2.6"/><circle class="eye" cx="30" cy="21" r="2.6"/></g><path class="mouth" d="M20.5 28h7"/>',
+    waiting: '<circle class="eye" cx="18" cy="20" r="3"/><circle class="eye" cx="30" cy="20" r="3"/><ellipse class="eye" cx="24" cy="28.5" rx="2.6" ry="3"/>',
+    done: '<path class="mouth" d="M15 22q3-4 6 0M27 22q3-4 6 0"/><path class="mouth" d="M19 27q5 5 10 0"/><circle class="cheek" cx="13.5" cy="27" r="2.4"/><circle class="cheek" cx="34.5" cy="27" r="2.4"/>',
+    idle: '<path class="mouth" d="M15 22h6M27 22h6"/><path class="mouth" d="M21.5 28.5q2.5 1.6 5 0"/>'
+  };
+  var BUD_EXTRA = {
+    working: '<g class="dots"><circle cx="38" cy="5" r="1.8"/><circle cx="42.5" cy="5" r="1.8"/><circle cx="47" cy="5" r="1.8"/></g>',
+    waiting: '<g class="bang"><rect x="38" y="0" width="5" height="10" rx="2.5"/><circle cx="40.5" cy="13.5" r="2.4"/></g>',
+    done: '<path class="spark" d="M41 1l1.4 3.6L46 6l-3.6 1.4L41 11l-1.4-3.6L36 6l3.6-1.4z"/><path class="spark s2" d="M3 6l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4L-.4 9.4 2 8.4z"/>',
+    idle: '<text class="z" x="38" y="9">z</text>'
+  };
+  function buddy(st) {
+    var box = document.createElement('div');
+    box.innerHTML = '<svg class="bud" data-st="' + st + '" viewBox="0 0 48 48" aria-hidden="true"><ellipse class="bglow" cx="24" cy="44" rx="15" ry="3"/>' +
+      '<g class="body"><rect class="bside" x="6" y="12" width="36" height="32" rx="9"/><rect class="btop" x="6" y="8" width="36" height="30" rx="9"/>' +
+      '<rect class="bhl" x="11" y="10.5" width="20" height="2.4" rx="1.2"/>' + BUD_FACE[st] + '</g>' + BUD_EXTRA[st] + '</svg>';
+    return box.firstChild;
   }
 
   function updateClaudeTimer() {
@@ -464,6 +510,7 @@
     var el = $('tabs');
     if (!el) return;
     el.hidden = S.pages.length < 2;
+    setTimeout(function () { var on = el.querySelector('[aria-pressed=true]'); if (on && el.scrollWidth > el.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, 0);
     el.innerHTML = S.pages.map(function (p, i) {
       return '<button data-p="' + i + '" aria-pressed="' + (i === S.page) + '"' + (i === S.page && AP.auto === i ? ' class="auto"' : '') + '>' + esc(p.name) + '</button>';
     }).join('');
@@ -651,17 +698,20 @@
     if (!R.on) return;
     var d = new Date(), hh = two(d.getHours()), mm = two(d.getMinutes());
     var why = { locked: [ic('lock'), 'Laptop locked'], asleep: [ic('moon'), 'Laptop asleep'], offline: ['', 'Laptop offline · retrying'] }[R.why];
-    var bits = ['<span>' + DAYS_LONG[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_LONG[d.getMonth()] + '</span>'];
     var live = S.conn === 'open'; // offline: the song and Claude's state would be stale
-    if (live && M.has && M.title) bits.push('<span class="rnp">' + (M.art ? '<img src="' + esc(M.art) + '" alt="">' : '') + esc(M.title) + '</span>');
     var cst = CL.linked ? CL.state : 'idle';
-    if (live && cst !== 'idle') bits.push('<span class="rcl ' + cst + '"><i></i>Claude ' + ({ working: 'working', waiting: 'needs you', done: 'done' }[cst] || cst) + '</span>');
     // Drift a few points each minute so nothing sits in the same place for hours.
-    var m = d.getHours() * 60 + d.getMinutes(), dx = ((m * 7) % 13) - 6, dy = ((m * 5) % 11) - 5;
-    restEl.innerHTML = (why ? '<div class="rwhy">' + why[0] + esc(why[1]) + '</div>' : '') +
-      '<div class="rin" style="transform:translate(' + dx + 'px,' + dy + 'px)">' +
+    var m = d.getHours() * 60 + d.getMinutes(), dx = ((m * 7) % 9) - 4, dy = ((m * 5) % 7) - 3;
+    var song = live && M.has && M.title
+      ? '<div class="rnp">' + (M.art ? '<img src="' + esc(M.art) + '" alt="">' : '') + '<div><b>' + esc(M.title) + '</b><span>' + esc(M.artist || M.album || '') + '</span></div></div>'
+      : '<span></span>';
+    var claude = live && cst !== 'idle'
+      ? '<span class="rcl ' + cst + '"><i></i>Claude ' + ({ working: 'working', waiting: 'needs you', done: 'done' }[cst] || cst) + '</span>' : '';
+    restEl.innerHTML = '<div class="rin" style="transform:translate(' + dx + 'px,' + dy + 'px)">' +
+      '<div class="rtop"><span class="rdate">' + DAYS_LONG[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_LONG[d.getMonth()] + '</span>' +
+      (why ? '<span class="rwhy">' + why[0] + esc(why[1]) + '</span>' : '') + '</div>' +
       '<div class="rkc"><b class="ka">' + hh[0] + '</b><b class="kb">' + hh[1] + '</b><span class="rcol"><i></i><i></i></span><b class="kc">' + mm[0] + '</b><b class="kd">' + mm[1] + '</b></div>' +
-      '<div class="rline">' + bits.join('<i class="rdot"></i>') + '</div></div>';
+      '<div class="rbot">' + song + claude + '</div></div>';
   }
   var DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -872,7 +922,7 @@
   document.addEventListener('touchmove', function (e) {
     if (G) { var t = touchById(e.changedTouches, G.id); if (t) gMove(t.clientX, t.clientY); }
     // Stop iOS from scrolling or bouncing the page, except in the text box and the queue list.
-    if (e.target !== txt && !closest(e.target, '.qlist')) e.preventDefault();
+    if (e.target !== txt && !closest(e.target, '.qlist') && !closest(e.target, '.tabs')) e.preventDefault();
   }, { passive: false });
   document.addEventListener('touchend', function (e) {
     if (!G) return;
@@ -928,9 +978,8 @@
     if (t.hasAttribute('data-qt')) { t.classList.add('pr'); click(); toggleQueue(); return; }
     if (t.hasAttribute('data-xclose')) { t.classList.add('pr'); click(); closeExpanded(); return; }
     if (t.hasAttribute('data-p')) {
-      var n = +t.getAttribute('data-p');
-      click();
-      switchPage(n, n > S.page ? 1 : -1);
+      // Switch when the finger lifts without moving, so scrolling the tab row doesn't change the page.
+      tabTap = { tab: t, id: e.pointerId, x: e.clientX };
       return;
     }
     var spk = t.getAttribute('data-sp');
@@ -972,7 +1021,16 @@
     all('.pr').forEach(function (b) { b.classList.remove('pr'); });
     if (V.dragging) { V.dragging = null; sendVolume(true); }
   }
+  var tabTap = null;
   document.addEventListener('pointerup', function (e) {
+    if (tabTap && e.pointerId === tabTap.id) {
+      var tt = tabTap; tabTap = null;
+      if (Math.abs(e.clientX - tt.x) < 10 && closest(e.target, '[data-p]') === tt.tab) {
+        var n = +tt.tab.getAttribute('data-p');
+        click();
+        switchPage(n, n > S.page ? 1 : -1);
+      }
+    }
     if (G && e.pointerType !== 'touch' && e.pointerId === G.id) gEnd(e.clientX, false);
     release();
   });
@@ -991,9 +1049,23 @@
   }, true);
 
   // ---------- layout ----------
+  // The layout is designed at 667 x 375 points (iPhone 6s). Other screen shapes stretch it instead of showing empty
+  // bands: up to 900 points wide, or 520 tall. The notch area is left free.
+  var safe = document.createElement('div');
+  safe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
+    'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(safe);
   function fit() {
-    scale = Math.min(window.innerWidth / 667, window.innerHeight / 375);
-    stage.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
+    var cs = getComputedStyle(safe);
+    var l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0, t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0;
+    var W = window.innerWidth - l - r, H = window.innerHeight - t - b;
+    // Wider than the iPhone 6s: a wider layout. Taller (tablets): a taller one, so keys and cards fill the screen.
+    var w = Math.round(Math.max(667, Math.min(900, 375 * W / H)));
+    var h = Math.round(Math.max(375, Math.min(520, 667 * H / W)));
+    scale = Math.min(W / w, H / h);
+    stage.style.width = w + 'px';
+    stage.style.height = h + 'px';
+    stage.style.transform = 'translate(-50%,-50%) translate(' + (l - r) / 2 + 'px,' + (t - b) / 2 + 'px) scale(' + scale + ')';
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });

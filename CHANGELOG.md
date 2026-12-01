@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 — 2 December 2026
+
+- **Claude buddy:** a small keycap character in the Claude card acts out what Claude is doing: working, needs you, done or idle. The card is outlined in orange while Claude works and yellow when it needs you.
+- **Big player redesign:** with Up next shown, the cover is centred with its keys beside it and the song underneath. With Up next hidden, a big cover sits on the left, with the song and an "Up next" card (tap it to open the list) on the right.
+- **Rest screen:** a larger keycap clock. The date, the laptop's state, the song and Claude's state sit in the corners instead of one line.
+- **Long titles** in the player slide to their end and back, so you can read all of them.
+- **Fits any screen:** the layout stretches to wider phones and taller tablets instead of leaving empty bands, and keeps clear of the notch.
+- **Tabs and status:** the status strip always has room for its text; page tabs are more compact, scroll sideways when there are many (with a fade at the edge), and switch when your finger lifts.
+
 ## 1.0.0 — 2 December 2026
 
 First public release.

@@ -26,6 +26,9 @@ sealed class Claude
     public bool HooksSeen { get; private set; }
     public event Action? Changed;
 
+    /// <summary>Sends the card again, e.g. after the tray connected or disconnected Claude Code.</summary>
+    public void Refresh() => Changed?.Invoke();
+
     /// <summary>Handles one hook event. Hooks wait for our reply, so this stays quick.</summary>
     public void OnHook(byte[] body)
     {
@@ -168,6 +171,7 @@ sealed class Claude
 
             j.WriteString("t", "claude");
             j.WriteBoolean("linked", HooksSeen || UsageAt != null);
+            j.WriteBoolean("hooks", HooksSeen || ClaudeSetup.IsConnected()); // false: the card points to "Connect Claude Code"
             j.WriteNumber("sessions", _sessions.Count);
             j.WriteNumber("working", _sessions.Values.Count(x => x.State == "working"));
             if (s != null)

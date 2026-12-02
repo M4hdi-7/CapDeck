@@ -418,12 +418,12 @@
   }
 
   // ---------- Claude card ----------
-  var CL = { linked: false, state: 'idle', project: '', detail: '', since: 0, lastRun: 0, sessions: 0, working: 0, h5: null, wk: null };
+  var CL = { linked: false, hooks: true, state: 'idle', project: '', detail: '', since: 0, lastRun: 0, sessions: 0, working: 0, h5: null, wk: null };
   var claudeTicker = 0;
 
   function onClaude(m) {
     var prev = CL.state;
-    CL.linked = !!m.linked; CL.sessions = m.sessions || 0; CL.working = m.working || 0;
+    CL.linked = !!m.linked; CL.hooks = m.hooks !== false; CL.sessions = m.sessions || 0; CL.working = m.working || 0;
     CL.state = m.state || 'idle'; CL.project = m.project || ''; CL.detail = m.detail || '';
     CL.since = Date.now() - (m.ago || 0); CL.lastRun = m.lastRun || 0;
     CL.h5 = m.h5 || null; CL.wk = m.wk || null;
@@ -451,7 +451,9 @@
     var labels = { working: 'Working', waiting: 'Needs you', done: 'Done', idle: 'Idle' };
     var st = CL.linked ? CL.state : 'idle';
     var sub;
-    if (!CL.linked) sub = 'Waiting for Claude Code hooks';
+    var hint = !CL.hooks && CL.sessions === 0;
+    if (hint) sub = 'For live status: tray icon → Connect Claude Code';
+    else if (!CL.linked) sub = 'Waiting for Claude Code hooks';
     else if (CL.state === 'done' && CL.lastRun > 0) sub = (CL.project ? CL.project + ' · ' : '') + 'finished in ' + fmt(CL.lastRun);
     else sub = [CL.project, CL.detail].filter(Boolean).join(' · ') || 'Ready';
     if (CL.working > 1) sub += ' · ' + CL.working + ' sessions';
@@ -459,7 +461,7 @@
     // The buddy is only replaced when the state changes, so its animation doesn't restart on every tool call.
     var old = el.querySelector('.bud'), keep = old && old.getAttribute('data-st') === st ? old : null;
     el.innerHTML = '<div class="cl-h"><span>Claude</span><span class="st">' + (CL.linked ? labels[st] : 'Not linked') + '</span><span class="tm" id="ctm"></span></div>' +
-      '<div class="cl-mid"><i class="budslot"></i><div class="cl-s">' + esc(sub) + '</div></div>' +
+      '<div class="cl-mid"><i class="budslot"></i><div class="cl-s' + (hint ? ' hint' : '') + '">' + esc(sub) + '</div></div>' +
       '<div class="use">' + usageRow('5-hour', CL.h5) + usageRow('Week', CL.wk) + '</div>';
     var slot = el.querySelector('.budslot');
     slot.parentNode.replaceChild(keep || buddy(st), slot);

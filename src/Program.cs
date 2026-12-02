@@ -31,6 +31,7 @@ static class Program
         var media = new Media { CoverLookupEnabled = () => store.Current.CoverLookup };
         Spotify.ClientId = () => store.Current.SpotifyClientId;
         Spotify.Init(settings.Port);
+        ClaudeSetup.Port = settings.Port;
         var claude = new Claude();
         var server = new Server(settings, store, media, claude);
         media.Changed += server.OnMediaChanged;
@@ -60,6 +61,19 @@ static class Program
             }),
             new("Open deck on this PC", () => Shell(settings.LocalUrl)),
             Tray.MenuItem.Separator,
+            ClaudeSetup.IsConnected()
+                ? new("Disconnect Claude Code", () =>
+                {
+                    var (ok, msg) = ClaudeSetup.Disconnect();
+                    tray.Balloon(ok ? "Claude Code disconnected" : "Claude Code not changed", msg);
+                    claude.Refresh();
+                })
+                : new("Connect Claude Code", () =>
+                {
+                    var (ok, msg) = ClaudeSetup.Connect();
+                    tray.Balloon(ok ? "Claude Code connected" : "Claude Code not connected", msg);
+                    claude.Refresh();
+                }),
             Spotify.IsConnected
                 ? new("Disconnect Spotify", Spotify.Disconnect)
                 : new("Connect Spotify (for the queue)", () =>

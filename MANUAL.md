@@ -220,7 +220,11 @@ A page can show itself: `"duringCall": true` during a Teams call, `"followApps":
 
 ## 5. Claude Code integration
 
-The Claude card shows what [Claude Code](https://claude.com/claude-code) is doing. Claude Code reports to CapDeck through **HTTP hooks** in `~/.claude/settings.json` (your user folder → `.claude` → `settings.json`). Add this to that file, merging with any `hooks` you already have:
+The Claude card shows what [Claude Code](https://claude.com/claude-code) is doing. Claude Code reports to CapDeck through **HTTP hooks** in its settings file, `~/.claude/settings.json` (your user folder → `.claude` → `settings.json`).
+
+**The easy way:** tray icon → **Connect Claude Code**, then start a new Claude Code session. CapDeck adds its hooks to that file and leaves everything else in it as it is. It saves the old file as `settings.json.capdeck-backup` first, and doesn't touch a file that isn't valid JSON. **Disconnect Claude Code** in the same menu removes only CapDeck's hooks. If you change CapDeck's port, click Connect again to update them. Until it's connected, the phone's Claude card shows a reminder.
+
+**By hand,** if you prefer: add this to that file, merging with any `hooks` you already have:
 
 ```json
 {
@@ -285,7 +289,8 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 | Keys don't respond, page is dim | The laptop is unreachable; it reconnects by itself within 10 s once it's back. |
 | Wrong or missing cover | With Spotify connected, covers come from Spotify; otherwise from iTunes (by artist + title) or the player's own image. |
 | Raise hand / Leave do nothing | They only work during a Teams call, and are sent to the front-most Teams window. Make sure the call window isn't minimised. |
-| Claude card says **Not linked** | It fills in at the next Claude Code action or within seconds of the phone connecting. If it stays, check the hooks are still in `~/.claude/settings.json`. |
+| Claude card shows usage but never **Working** | Claude Code isn't reporting to CapDeck yet: tray icon → **Connect Claude Code**, then start a new Claude Code session. |
+| Claude card says **Not linked** | It fills in at the next Claude Code action or within seconds of the phone connecting. If it stays, use tray → **Connect Claude Code**. |
 | Usage bars say **no data yet** | Claude Code may need to refresh its sign-in (just use Claude once). See the log. |
 | `deck.json` mistake | The tray notification names the problem; the previous keys stay active. |
 | Anything else | Tray → Open data folder → `capdeck.log` |
@@ -316,5 +321,5 @@ Everything else stays between the laptop and the phone on your Wi-Fi, protected 
 
 1. Tray → untick **Start with Windows**, then **Exit CapDeck**.
 2. Delete the program folder (`%LOCALAPPDATA%\Programs\CapDeck` if you used `install.ps1`) and, if you don't want your settings, `%APPDATA%\CapDeck`.
-3. Remove the `hooks` entries pointing at `127.0.0.1:8787` and the CapDeck `statusLine` from `~/.claude/settings.json`.
+3. Before exiting: tray → **Disconnect Claude Code** (or remove the `hooks` entries pointing at `127.0.0.1:8787`, and the CapDeck `statusLine` if you added it, from `~/.claude/settings.json`).
 4. Optional: remove the CapDeck rules in Windows Defender Firewall → Inbound Rules.

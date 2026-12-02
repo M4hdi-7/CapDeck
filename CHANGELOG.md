@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 — 2 December 2026
+
+- **Connect Claude Code:** a new tray item adds CapDeck's hooks to Claude Code's `settings.json` in one click, so the Claude card shows Working / Needs you / Done. It only touches CapDeck's own entries, keeps a backup (`settings.json.capdeck-backup`), never writes a file that isn't valid JSON, and **Disconnect Claude Code** removes them again. Hooks added by hand are recognised.
+- **Claude card hint:** until Claude Code is connected, the card says where to connect it instead of sitting on Idle.
+
 ## 1.2.0 — 2 December 2026
 
 - **Android phones:** CapDeck now works in Chrome on Android. The QR code holds the laptop's IP address, which every phone can open; phones that can find the laptop by name (iPhones) move to the `name.local` link by themselves, so it still survives a new IP from the router.

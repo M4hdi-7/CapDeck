@@ -87,7 +87,7 @@ This builds and installs to `%LOCALAPPDATA%\Programs\CapDeck`, adds a firewall r
 Tray icon → **Customize deck…** opens the editor in your browser (it only works on the PC itself). You get up to 6 pages of 12 keys, each with its own colour, and you can make a page show itself during Teams calls or when a chosen app is in front. Everything is saved to `%APPDATA%\CapDeck\deck.json`, which you can also edit by hand; see the [manual](MANUAL.md#4-changing-the-keys).
 
 **Optional extras:**
-- **Claude Code:** paste CapDeck's hooks into `~/.claude/settings.json`. The snippet is in the [manual, §5](MANUAL.md#5-claude-code-integration).
+- **Claude Code:** tray icon → *Connect Claude Code*, then start a new Claude Code session. It adds CapDeck's hooks to `~/.claude/settings.json` (backup kept; details in the [manual, §5](MANUAL.md#5-claude-code-integration)).
 - **Spotify:** create a free app at developer.spotify.com, put its Client ID in `deck.json`, then tray → *Connect Spotify*. See the [manual, §6](MANUAL.md#6-optional-spotify-connection). Playback controls need Premium; that's Spotify's rule for developer apps.
 
 ## Privacy and security

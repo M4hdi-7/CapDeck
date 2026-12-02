@@ -56,9 +56,13 @@ button:focus{outline:none}
 .cl-s{font-size:11px;color:#a9aba3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .use{margin-top:auto;display:grid;gap:5px;padding-top:2px}
 /* Claude's buddy: a keycap with a face, beside what Claude is doing */
-.cl-mid{display:flex;align-items:center;gap:10px;margin-top:2px;min-width:0}
+.cl-mid{display:flex;align-items:center;gap:10px;margin-top:2px;min-width:0;flex:1 0 auto}
 .cl-mid .cl-s{margin-top:0;flex:1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
 .bud{width:40px;height:40px;flex:none;overflow:visible}
+/* Tall screens (iPads, foldables): the Claude card has room to spare, so a bigger buddy and more of what Claude is doing. */
+.tallscr .bud{width:64px;height:64px}
+.tallscr .cl-mid{gap:14px}
+.tallscr .cl-mid .cl-s{font-size:13px;-webkit-line-clamp:5}
 .bud .bside{fill:#868a8e}.bud .btop{fill:#d0d2d5}.bud .bhl{fill:#fff;opacity:.55}
 .bud .eye{fill:#25272a}.bud .mouth{fill:none;stroke:#25272a;stroke-width:2.2;stroke-linecap:round}
 .bud .cheek{fill:#ff9a8a;opacity:.55}
@@ -305,6 +309,10 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 #rotate b{display:block;font-size:19px}
 #rotate span{display:block;margin-top:6px;color:#5d5d57}
 @media (orientation:portrait) and (max-width:600px){#rotate{display:flex}}
+/* Android: covers the deck until the first tap puts it in full screen. Above the rotate hint: full screen turns the phone. */
+#fs{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,20,18,.55);font:inherit}
+#fs span{display:block;background:#f4f4f0;color:#26262a;border-radius:14px;padding:12px 22px;box-shadow:0 5px 0 #8f8f88,0 12px 28px rgba(0,0,0,.35);text-align:center;font-size:14px;color:#5d5d57}
+#fs b{display:block;font-size:18px;color:#26262a;margin-bottom:2px}
 
 /* ---------- dark theme: black case, keys shading from light grey (top) to charcoal (bottom), like a gradient-keycap keyboard ---------- */
 html.dark body,html.dark #rotate{background:linear-gradient(180deg,#1d1e21,#121315)}

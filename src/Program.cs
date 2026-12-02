@@ -56,7 +56,7 @@ static class Program
             new("Copy phone link", () =>
             {
                 if (tray.CopyText(settings.PhoneUrl))
-                    tray.Balloon("Phone link copied", "Open it in Safari on the phone, then Share > Add to Home Screen.");
+                    tray.Balloon("Phone link copied", "Open it on the phone, then add it to the home screen.");
             }),
             new("Open deck on this PC", () => Shell(settings.LocalUrl)),
             Tray.MenuItem.Separator,

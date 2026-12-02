@@ -27,7 +27,7 @@
   <img src="docs/hero-v2.png" alt="Two phones running CapDeck: the key grid with music player and Claude card, and the big player with Spotify's Up next">
 </p>
 
-A small tray app on your PC serves a web page to your phone over Wi-Fi. There's no app to install on the phone: open the link, add it to the home screen, and the old phone in your drawer becomes a control deck. It was built on an iPhone 6s in landscape and scales to other screens.
+A small tray app on your PC serves a web page to your phone over Wi-Fi. There's no app to install on the phone: open the link, add it to the home screen, and the old phone in your drawer becomes a control deck. It works on iPhone and Android, was built on an iPhone 6s in landscape, and scales to any phone or tablet screen.
 
 ## Features
 
@@ -61,9 +61,9 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 
 1. **Download** `CapDeck-win-x64.zip` from [Releases](https://github.com/M4hdi-7/CapDeck/releases/latest), unzip it anywhere (for example `%LOCALAPPDATA%\Programs\CapDeck`) and run `CapDeck.exe`. No .NET install needed.
 2. **Allow it on private networks** when Windows asks. Your home Wi-Fi must be set to **Private** in Windows (Settings → Network & internet → Wi-Fi → your network → Private network); on public Wi-Fi such as cafés, CapDeck stays unreachable on purpose.
-3. **Pair your phone:** the QR code opens by itself the first time (later: tray icon → *Pair a phone*). Scan it, open the link, then **Share → Add to Home Screen** and open CapDeck from the new icon.
+3. **Pair your phone:** the QR code opens by itself the first time (later: tray icon → *Pair a phone*). Scan it, open the link, add it to the home screen (iPhone: **Share → Add to Home Screen**; Android: **⋮ → Add to Home screen**) and open CapDeck from the new icon. On Android, tap the deck once to go full screen.
 
-Then set the phone's auto-lock to *Never* and keep it on a charger. On iPhone, *Guided Access* keeps it locked to CapDeck.
+Then keep the phone on a charger with its screen always on (iPhone: auto-lock *Never*; Android: Developer options → *Stay awake*). *Guided Access* (iPhone) or *App pinning* (Android) keeps it locked to CapDeck.
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -104,7 +104,7 @@ Tray icon → **Customize deck…** opens the editor in your browser (it only wo
 ## Requirements
 
 - Windows 10 (version 2004 or later) or Windows 11, 64-bit
-- A phone on the same Wi-Fi. It's built and tested on iPhone Safari (iOS 15 or later); other phones with a modern browser should work but haven't been tested yet. Reports are welcome in [Issues](https://github.com/M4hdi-7/CapDeck/issues).
+- A phone on the same Wi-Fi: an iPhone with Safari (iOS 15 or later), or an Android phone with Chrome. It's built and tested on iPhone; Android support is new, so reports are welcome in [Issues](https://github.com/M4hdi-7/CapDeck/issues).
 
 ## Licence
 

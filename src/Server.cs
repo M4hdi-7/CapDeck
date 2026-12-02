@@ -358,10 +358,7 @@ sealed class Server
         var qr = Qr.Svg(url, 300) ?? "";
         var enc = System.Net.WebUtility.HtmlEncode(url);
         bool lan = !url.Contains("localhost");
-        var ipUrl = _settings.IpUrl;
-        var backup = ipUrl == url ? "" :
-            $"<p class=\"bk\">Phone can't open it? Use the address instead: <a href=\"{System.Net.WebUtility.HtmlEncode(ipUrl)}\">{System.Net.WebUtility.HtmlEncode(ipUrl)}</a>" +
-            " (this one stops working if the router gives the laptop a new address).</p>";
+        // The iPhone / Android switch is two radio buttons and CSS, so the page needs no script.
         return $$$"""
         <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Pair your phone · CapDeck</title>
@@ -372,21 +369,34 @@ sealed class Server
         h1{margin:0 0 6px;font-size:30px;letter-spacing:-.02em}.sub{margin:0 0 18px;color:#55554f}
         ol{margin:0;padding-left:22px}li{margin-bottom:9px}b{font-weight:700}
         .url{margin-top:18px;padding:10px 12px;border-radius:10px;background:#0e100d;color:#f1f1ea;font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-        .bk{margin:10px 0 0;font-size:13px;color:#55554f}.bk a{color:inherit;overflow-wrap:anywhere}
         .warn{margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff1c2;color:#5b4300;font-size:14px}
+        .seg{display:inline-flex;background:#d6d6d0;border-radius:12px;padding:3px;gap:3px;margin-bottom:16px}
+        input[name=phone]{position:absolute;opacity:0;pointer-events:none}
+        .seg label{font-weight:600;font-size:15px;color:#55554f;padding:7px 18px;border-radius:9px;cursor:pointer}
+        #p-ios:checked~.seg label[for=p-ios],#p-and:checked~.seg label[for=p-and]{background:#fff;color:#26262a;box-shadow:0 2px 0 #b3b3ac}
+        #p-ios:focus-visible~.seg label[for=p-ios],#p-and:focus-visible~.seg label[for=p-and]{outline:2px solid #e8542f;outline-offset:1px}
+        #p-ios:checked~.and,#p-and:checked~.ios{display:none}
         @media(max-width:760px){.card{grid-template-columns:1fr;justify-items:center}}
         </style></head><body><div class="card">
         <div class="qr">{{{qr}}}</div>
         <div><h1>Pair your phone</h1><p class="sub">Scan with the phone camera, on the same Wi-Fi as this laptop.</p>
-        <ol>
+        <input type="radio" name="phone" id="p-ios" checked><input type="radio" name="phone" id="p-and">
+        <div class="seg"><label for="p-ios">iPhone</label><label for="p-and">Android</label></div>
+        <ol class="ios">
         <li>Open the camera and tap the link that appears. It opens in <b>Safari</b>.</li>
         <li>Tap <b>Share → Add to Home Screen</b>, then open CapDeck from its new icon so it runs full screen.</li>
         <li>In Settings: <b>Display &amp; Brightness → Auto-Lock → Never</b>, and keep the phone on a charger.</li>
         <li>Optional: <b>Accessibility → Guided Access</b> keeps the phone locked to CapDeck.</li>
         <li>Turn the phone sideways. Tap the cover to open the big player; swipe the keys to change page.</li>
         </ol>
+        <ol class="and">
+        <li>Open the camera (or Google Lens) and tap the link that appears. It opens in <b>Chrome</b>.</li>
+        <li>Tap <b>⋮ → Add to Home screen</b>, then open CapDeck from its new icon.</li>
+        <li>Tap the deck once: it goes <b>full screen</b> and turns sideways.</li>
+        <li>Keep the phone on a charger, and turn on <b>Developer options → Stay awake</b> so the screen stays on. (No Developer options? <b>Settings → About phone</b>, tap <b>Build number</b> 7 times.)</li>
+        <li>Optional: <b>Settings → Security → App pinning</b> keeps the phone on CapDeck.</li>
+        </ol>
         <div class="url">{{{enc}}}</div>
-        {{{backup}}}
         {{{(lan ? "" : "<div class=\"warn\">This laptop doesn't seem to be on a network right now, so the link only works on this PC. Connect to Wi-Fi and reopen this page.</div>")}}}
         </div></div></body></html>
         """;
@@ -725,6 +735,7 @@ sealed class Server
             j.WriteString("t", "hello");
             j.WriteString("web", _webVersion);
             j.WriteString("host", Environment.MachineName);
+            j.WriteString("name", Net.LocalName()); // the phone tries this name and moves to it if it can reach it
             j.WriteBoolean("clickSound", d.ClickSound);
             j.WriteString("theme", d.Theme);
             j.WriteStartArray("pages");

@@ -108,10 +108,9 @@ sealed class Settings
         return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     }
 
-    /// <summary>The link for the phone. Uses the laptop's name (name.local) so a new IP from the router doesn't break it.</summary>
-    public string PhoneUrl => $"http://{Net.PhoneHost()}:{Port}/?k={Key}";
-    /// <summary>The same link by IP address, for when the phone can't find the laptop by name.</summary>
-    public string IpUrl => $"http://{Net.LanAddress()}:{Port}/?k={Key}";
+    /// <summary>The link for the phone, by IP address: every phone can open it. Phones that can find the laptop by
+    /// name (iPhones) then move themselves to the name.local link, which survives a new IP from the router.</summary>
+    public string PhoneUrl => $"http://{Net.LanAddress()}:{Port}/?k={Key}";
     public string LocalUrl => $"http://localhost:{Port}/?k={Key}";
 }
 
@@ -142,14 +141,12 @@ static class Autostart
 
 static class Net
 {
-    /// <summary>This laptop's name as the phone can look it up on the Wi-Fi (Windows answers mDNS for "name.local").
-    /// Falls back to the IP address when there's no network or the name isn't a valid network name (e.g. has an underscore).</summary>
-    public static string PhoneHost()
+    /// <summary>This laptop's name as a phone can look it up on the Wi-Fi (Windows answers mDNS for "name.local"),
+    /// or "" when the name isn't a valid network name (e.g. has an underscore).</summary>
+    public static string LocalName()
     {
-        var ip = LanAddress();
-        if (ip == "localhost") return ip;
         var name = MachineName();
-        return ValidLabel(name) ? name + ".local" : ip;
+        return ValidLabel(name) ? name + ".local" : "";
     }
 
     public static string MachineName()

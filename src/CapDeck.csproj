@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>CapDeck</AssemblyName>
     <RootNamespace>CapDeck</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
 
     <!-- Keep the footprint small: no culture data, workstation non-concurrent GC. -->
     <InvariantGlobalization>true</InvariantGlobalization>

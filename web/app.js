@@ -107,12 +107,34 @@
     };
   }
 
+  // The QR code opens the IP link, which every phone can use. If this phone can also find the laptop by name
+  // (iPhones can, most Android phones can't), move to the name link: it keeps working when the router hands
+  // the laptop a new IP. Only in the browser: in a home-screen app a different address would open in Safari.
+  var nameTried = false;
+  function tryName(name) {
+    if (nameTried || !name || !key) return;
+    nameTried = true;
+    if (!/^\d+\.\d+\.\d+\.\d+$/.test(location.hostname)) return; // already on a name
+    if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) return;
+    var port = location.port ? ':' + location.port : '';
+    var img = new Image(), done = false;
+    var timer = setTimeout(function () { done = true; img.src = ''; }, 2000);
+    img.onload = function () {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      location.replace('http://' + name + port + '/?k=' + encodeURIComponent(key));
+    };
+    img.onerror = function () { done = true; clearTimeout(timer); };
+    img.src = 'http://' + name + port + '/favicon.png?n=' + Date.now();
+  }
+
   function onMessage(m) {
     if (m.t === 'hello') {
       // CapDeck on the laptop is newer than this page: load the new one.
       if (PAGE && m.web && m.web !== PAGE) { location.reload(); return; }
       S.pages = m.pages || [];
       S.host = m.host || '';
+      tryName(m.name);
       S.clickSound = m.clickSound !== false;
       applyTheme(store('pd.themeOverride') || m.theme);
       if (S.page >= S.pages.length) S.page = 0;
@@ -1066,7 +1088,8 @@
 
   // ---------- layout ----------
   // The layout is designed at 667 x 375 points (iPhone 6s). Other screen shapes stretch it instead of showing empty
-  // bands: up to 900 points wide, or 520 tall. The notch area is left free.
+  // bands: up to 1000 points wide (tall phones, or Android with Chrome's address bar showing), or 600 tall (iPads,
+  // foldables). The notch, Dynamic Island and home-bar areas are left free.
   var safe = document.createElement('div');
   safe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;' +
     'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
@@ -1076,15 +1099,36 @@
     var l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0, t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0;
     var W = window.innerWidth - l - r, H = window.innerHeight - t - b;
     // Wider than the iPhone 6s: a wider layout. Taller (tablets): a taller one, so keys and cards fill the screen.
-    var w = Math.round(Math.max(667, Math.min(900, 375 * W / H)));
-    var h = Math.round(Math.max(375, Math.min(520, 667 * H / W)));
+    var w = Math.round(Math.max(667, Math.min(1000, 375 * W / H)));
+    var h = Math.round(Math.max(375, Math.min(600, 667 * H / W)));
     scale = Math.min(W / w, H / h);
     stage.style.width = w + 'px';
     stage.style.height = h + 'px';
+    document.body.classList.toggle('tallscr', h >= 460);
     stage.style.transform = 'translate(-50%,-50%) translate(' + (l - r) / 2 + 'px,' + (t - b) / 2 + 'px) scale(' + scale + ')';
   }
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
+
+  // ---------- Android: full screen on the first tap ----------
+  // Android only opens a home-screen site full screen when it's on https, and CapDeck is plain http on the Wi-Fi.
+  // So a hint covers the deck until a tap: the tap goes full screen and locks landscape, and never presses a key.
+  // Leaving the app ends full screen; the hint comes back for the next tap.
+  var fs = $('fs'), fsOff = false;
+  var fsWanted = /Android/i.test(navigator.userAgent) && !!document.documentElement.requestFullscreen &&
+    !(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches);
+  function fsShow() { fs.hidden = fsOff || !fsWanted || !!document.fullscreenElement; }
+  fs.addEventListener('click', function () {
+    var p;
+    try { p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { p = null; }
+    if (!p || !p.then) { fsOff = true; fsShow(); return; }
+    p.then(function () {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { });
+    }, function () { fsOff = true; fsShow(); }); // the phone said no: don't keep asking
+    fs.hidden = true;
+  });
+  document.addEventListener('fullscreenchange', function () { fsShow(); setTimeout(fit, 100); });
+  fsShow();
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') { clearInterval(ticker); return; }
     syncTicker();

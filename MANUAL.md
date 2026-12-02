@@ -1,6 +1,6 @@
 # CapDeck manual
 
-CapDeck turns a spare phone into a control deck for a Windows PC: app keys, a music player, Teams mic control, a Claude Code status card, live system tiles and a few system tools. The PC runs a small tray program; the phone shows a full-screen web page that talks to it over Wi-Fi. It was designed on an iPhone 6s in landscape and scales to other phones.
+CapDeck turns a spare phone into a control deck for a Windows PC: app keys, a music player, Teams mic control, a Claude Code status card, live system tiles and a few system tools. The PC runs a small tray program; the phone shows a full-screen web page that talks to it over Wi-Fi. It works on iPhone and Android, was designed on an iPhone 6s in landscape, and scales to other phones and tablets.
 
 ---
 
@@ -130,14 +130,23 @@ Notifications from the tray icon tell you when `deck.json` reloads or has a mist
 
 ## 3. Setting up a phone
 
-1. Tray menu → **Pair a phone (QR code)…**
-2. Scan the code with the iPhone camera (same Wi-Fi as the laptop) and open the link in **Safari**.
-3. **Share → Add to Home Screen**, then open CapDeck from the new icon so it runs full screen.
-4. iPhone **Settings → Display & Brightness → Auto-Lock → Never**, and keep it on a charger.
-5. Optional: **Settings → Accessibility → Guided Access** to keep the phone locked to CapDeck.
-6. Turn the phone sideways.
+Tray menu → **Pair a phone (QR code)…**, then pick **iPhone** or **Android** on the pairing page for the right steps.
 
-The link uses the laptop's name (`yourpc.local`), so it keeps working when the router gives the laptop a new address. If the phone can't open it, the pairing page also shows a link by IP address. A name with an underscore can't be used on the network; CapDeck then falls back to the IP link.
+**iPhone**
+1. Scan the code with the camera (same Wi-Fi as the laptop) and open the link in **Safari**.
+2. **Share → Add to Home Screen**, then open CapDeck from the new icon so it runs full screen.
+3. **Settings → Display & Brightness → Auto-Lock → Never**, and keep it on a charger.
+4. Optional: **Settings → Accessibility → Guided Access** to keep the phone locked to CapDeck.
+5. Turn the phone sideways.
+
+**Android**
+1. Scan the code with the camera or Google Lens (same Wi-Fi as the laptop) and open the link in **Chrome**.
+2. **⋮ → Add to Home screen**, then open CapDeck from the new icon.
+3. Tap the deck once: it goes full screen and turns sideways. Android ends full screen when you leave the app; the next tap brings it back. That tap never presses a key.
+4. Keep it on a charger and turn on **Developer options → Stay awake** so the screen stays on. (To show Developer options: **Settings → About phone**, tap **Build number** 7 times.)
+5. Optional: **Settings → Security → App pinning** to keep the phone on CapDeck.
+
+The QR code holds a link by IP address, which every phone can open. If the phone can also find the laptop by name (`yourpc.local`, which iPhones can and most Android phones can't), the page moves to the name link before you add it to the home screen, so it keeps working when the router gives the laptop a new address. On Android the home-screen icon keeps the IP link: if the router gives the laptop a new address, scan the QR code again, or give the laptop a fixed address in the router (DHCP reservation). A PC name with an underscore can't be used on the network, so such PCs always use the IP link.
 
 The link contains a **pairing key**. Without it the page loads but can't control anything. To make a new key (for example if someone else got the link), delete the `"key"` line in `%APPDATA%\CapDeck\settings.json`, restart CapDeck and pair again.
 
@@ -271,7 +280,8 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 |---|---|
 | Phone says **Laptop offline** | Is the tray icon there? Same Wi-Fi? Is that Wi-Fi set to **Private** in Windows (Settings → Network & internet → Wi-Fi → your network)? CapDeck is only reachable on private networks. Still blocked: Windows Security → Firewall → Allow an app → CapDeck → tick **Private**. |
 | Phone says **Pairing key needed** | Pair again from the tray (QR code). |
-| Phone looks outdated | Close CapDeck in the iPhone app switcher and reopen it. |
+| Phone looks outdated | Close CapDeck in the phone's app switcher and reopen it. |
+| Android phone can't open the link, or stopped connecting | The laptop probably got a new IP address from the router. Scan the QR code again (the old home-screen icon can be removed). A fixed address for the laptop in the router stops this. |
 | Keys don't respond, page is dim | The laptop is unreachable; it reconnects by itself within 10 s once it's back. |
 | Wrong or missing cover | With Spotify connected, covers come from Spotify; otherwise from iTunes (by artist + title) or the player's own image. |
 | Raise hand / Leave do nothing | They only work during a Teams call, and are sent to the front-most Teams window. Make sure the call window isn't minimised. |

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — 2 December 2026
+
+- **Android phones:** CapDeck now works in Chrome on Android. The QR code holds the laptop's IP address, which every phone can open; phones that can find the laptop by name (iPhones) move to the `name.local` link by themselves, so it still survives a new IP from the router.
+- **Full screen on Android:** the first tap puts the deck in full screen and turns it sideways (Android only opens home-screen sites full screen on https). The tap never presses a key.
+- **Pairing page:** an iPhone / Android switch with the setup steps for each phone.
+- **More screen shapes:** the layout fills even wider screens (for example Android with Chrome's address bar showing) and taller ones (iPads, foldables), where the Claude card gets a bigger buddy.
+
 ## 1.1.0 — 2 December 2026
 
 - **Claude buddy:** a small keycap character in the Claude card acts out what Claude is doing: working, needs you, done or idle. The card is outlined in orange while Claude works and yellow when it needs you.

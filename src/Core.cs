@@ -75,6 +75,18 @@ sealed class Settings
     public string Key { get; private set; } = "";
     public int Port { get; private set; } = 8787;
 
+    /// <summary>The tray's "Show Claude panel on phone" tick; null until it's first changed.</summary>
+    bool? _claudePanel;
+
+    /// <summary>Show the Claude card on the phone. Until the tray tick is changed: only if Claude Code is on this PC.</summary>
+    public bool ClaudePanel => _claudePanel ?? Directory.Exists(ClaudeSetup.Dir);
+
+    public void SetClaudePanel(bool on)
+    {
+        _claudePanel = on;
+        Save();
+    }
+
     public static Settings Load()
     {
         var s = new Settings();
@@ -86,6 +98,7 @@ sealed class Settings
                 var r = doc.RootElement;
                 if (r.TryGetProperty("key", out var k)) s.Key = k.GetString() ?? "";
                 if (r.TryGetProperty("port", out var p) && p.TryGetInt32(out var port) && port is > 0 and < 65536) s.Port = port;
+                if (r.TryGetProperty("claudePanel", out var cp) && cp.ValueKind is JsonValueKind.True or JsonValueKind.False) s._claudePanel = cp.GetBoolean();
             }
         }
         catch (Exception ex) { Log.Write("settings.json unreadable, recreating: " + ex.Message); }
@@ -98,7 +111,8 @@ sealed class Settings
         return s;
     }
 
-    void Save() => File.WriteAllText(Paths.Settings, $"{{\n  \"key\": \"{Key}\",\n  \"port\": {Port}\n}}\n");
+    void Save() => File.WriteAllText(Paths.Settings, $"{{\n  \"key\": \"{Key}\",\n  \"port\": {Port}" +
+        (_claudePanel is bool cp ? $",\n  \"claudePanel\": {(cp ? "true" : "false")}" : "") + "\n}\n");
 
     public bool KeyMatches(string? candidate)
     {

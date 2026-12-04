@@ -15,13 +15,24 @@ sealed class Deck
     /// <summary>Some page follows the app in front, so the phone needs to hear about focus changes.</summary>
     public bool FollowsApps => Pages.Any(p => p.FollowApps.Length > 0);
 
-    public IEnumerable<Button> AllButtons => Pages.SelectMany(p => p.Buttons).OfType<Button>();
+    public IEnumerable<Button> AllButtons => Pages.SelectMany(p => p.Buttons).OfType<Button>().Concat(DockButtons);
+
+    /// <summary>Drive's dock: what's pinned, in order ("claude" or the id of a pinned key, d0, d1, ...), whether apps
+    /// open on the laptop fill in below, and at most how many. Pinned keys are copies, so moving keys around the
+    /// pages doesn't change the dock.</summary>
+    public List<string> DockOrder { get; } = new();
+    public List<Button> DockButtons { get; } = new();
+    public bool DockApps { get; private set; } = true;
+    public int DockMax { get; private set; } = 3;
+    public const int MaxPinned = 4;
     public Button? Find(string id) => AllButtons.FirstOrDefault(b => b.Id == id);
 
     /// <summary>Look Spotify covers up on iTunes ("coverLookup": "itunes" or "off").</summary>
     public bool CoverLookup { get; private set; } = true;
 
-    /// <summary>Look of the deck: "light" (grey aluminium) or "dark" (black case, grey keys shading darker row by row).</summary>
+    /// <summary>Look of the deck: "light" (grey aluminium), "dark" (black case, grey keys shading darker row by row)
+    /// "drive" (car-dashboard style: glass dock, round icons, the player coloured by the album art) or "drive-dark"
+    /// (Drive at night: a dark wallpaper and dark glass).</summary>
     public string Theme { get; private set; } = "light";
 
     /// <summary>Process names that always count as a game (borderless or not).</summary>
@@ -58,7 +69,10 @@ sealed class Deck
                 (cl.ValueKind == JsonValueKind.False || (cl.ValueKind == JsonValueKind.String && cl.GetString() is "off" or "none")))
                 deck.CoverLookup = false;
             deck.SpotifyClientId = Str(root, "spotifyClientId");
-            if (Str(root, "theme") is "dark" or "f75") deck.Theme = "dark";
+            var theme = Str(root, "theme")?.ToLowerInvariant();
+            if (theme is "dark" or "f75") deck.Theme = "dark";
+            else if (theme is "drive") deck.Theme = "drive";
+            else if (theme is "drive-dark" or "drivedark" or "drive dark") deck.Theme = "drive-dark";
             if (root.TryGetProperty("gameProcesses", out var gp) && gp.ValueKind == JsonValueKind.Array)
                 deck.GameProcesses = gp.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String)
                     .Select(x => Path.GetFileNameWithoutExtension(x.GetString()!)).ToArray();
@@ -82,7 +96,7 @@ sealed class Deck
                     {
                         if (bi >= ButtonsPerPage) break;
                         // null keeps a slot empty, so keys can sit anywhere in the 4 x 3 grid
-                        page.Buttons.Add(be.ValueKind == JsonValueKind.Null ? null : ParseButton(be, pi, bi));
+                        page.Buttons.Add(be.ValueKind == JsonValueKind.Null ? null : ParseButton(be, $"p{pi}b{bi}", $"on page {pi + 1}"));
                         bi++;
                     }
                 }
@@ -90,21 +104,50 @@ sealed class Deck
                 pi++;
             }
             if (deck.Pages.Count == 0) throw new FormatException("\"pages\" is empty.");
+
+            // "dock": { "pinned": ["claude", { a key }], "apps": true, "max": 3 }. Without it, Claude is pinned.
+            JsonElement pinned = default;
+            if (root.TryGetProperty("dock", out var dk) && dk.ValueKind == JsonValueKind.Object)
+            {
+                if (dk.TryGetProperty("apps", out var da) && da.ValueKind == JsonValueKind.False) deck.DockApps = false;
+                if (dk.TryGetProperty("max", out var dm) && dm.ValueKind == JsonValueKind.Number && dm.TryGetInt32(out var mx)) deck.DockMax = Math.Clamp(mx, 1, 6);
+                dk.TryGetProperty("pinned", out pinned);
+            }
+            if (pinned.ValueKind == JsonValueKind.Array)
+            {
+                int di = 0;
+                foreach (var de in pinned.EnumerateArray())
+                {
+                    if (deck.DockOrder.Count >= MaxPinned) break;
+                    if (de.ValueKind == JsonValueKind.String && de.GetString() == "claude")
+                    {
+                        if (!deck.DockOrder.Contains("claude")) deck.DockOrder.Add("claude");
+                    }
+                    else if (de.ValueKind == JsonValueKind.Object)
+                    {
+                        var b = ParseButton(de, $"d{di}", "in the dock");
+                        deck.DockButtons.Add(b);
+                        deck.DockOrder.Add(b.Id);
+                    }
+                    di++;
+                }
+            }
+            else deck.DockOrder.Add("claude");
             return deck;
         }
     }
 
-    static Button ParseButton(JsonElement e, int pi, int bi)
+    static Button ParseButton(JsonElement e, string id, string where)
     {
         var b = new Button
         {
-            Id = $"p{pi}b{bi}",
+            Id = id,
             Label = Str(e, "label") ?? "",
             Icon = Str(e, "icon"),
             Cap = Str(e, "cap"),
         };
         if (!e.TryGetProperty("action", out var a) || a.ValueKind != JsonValueKind.Object)
-            throw new FormatException($"Button \"{b.Label}\" on page {pi + 1} has no \"action\".");
+            throw new FormatException($"Button \"{b.Label}\" {where} has no \"action\".");
 
         var act = new ButtonAction
         {
@@ -186,6 +229,9 @@ sealed class DeckStore
     public Deck Current { get; private set; } = Deck.Empty;
     public event Action? Changed;
     public event Action<string>? Error;
+    /// <summary>The last reload came from a dock change on the phone (no need to tell the laptop about it).</summary>
+    public bool FromPhone { get; private set; }
+    DateTime _phoneSave;
 
     FileSystemWatcher? _watcher;
     Timer? _debounce;
@@ -198,6 +244,8 @@ sealed class DeckStore
             var deck = Deck.Parse(ReadWithRetry(Paths.Deck));
             Icons.Prepare(deck);
             Current = deck;
+            FromPhone = DateTime.UtcNow - _phoneSave < TimeSpan.FromSeconds(5);
+            _phoneSave = default;
             Log.Write($"deck.json loaded: {deck.Pages.Count} page(s), {deck.AllButtons.Count()} button(s)");
             if (notify) Changed?.Invoke();
         }
@@ -228,7 +276,7 @@ sealed class DeckStore
     /// keeps the previous file as deck.json.bak, and writes it with the help comments on top. The file watcher
     /// then reloads it and the phone updates.
     /// </summary>
-    public void Save(string json)
+    public void Save(string json, string from = "the editor")
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
                    ?? throw new FormatException("Empty deck");
@@ -240,7 +288,67 @@ sealed class DeckStore
             : "";
         if (File.Exists(Paths.Deck)) File.Copy(Paths.Deck, Paths.Deck + ".bak", overwrite: true);
         File.WriteAllText(Paths.Deck, (header.Length > 0 ? header + Environment.NewLine : "") + pretty + Environment.NewLine);
-        Log.Write("deck.json saved from the editor");
+        Log.Write("deck.json saved from " + from);
+    }
+
+    readonly object _dockLock = new();
+
+    /// <summary>
+    /// Changes the dock from the phone: "pin" a key (its id, p{page}b{slot}, or "claude"), "unpin" one (d{i} or
+    /// "claude"), or "apps" (show open apps: on; at most: max). Returns a message for the phone when it can't.
+    /// </summary>
+    public string? EditDock(string cmd, string? id, bool on, int max)
+    {
+        lock (_dockLock)
+        {
+            var opts = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+            if (System.Text.Json.Nodes.JsonNode.Parse(ReadWithRetry(Paths.Deck), documentOptions: opts) is not System.Text.Json.Nodes.JsonObject root)
+                return "deck.json can't be read";
+            if (root["dock"] is not System.Text.Json.Nodes.JsonObject dock) root["dock"] = dock = new System.Text.Json.Nodes.JsonObject();
+            if (dock["pinned"] is not System.Text.Json.Nodes.JsonArray pinned) dock["pinned"] = pinned = new System.Text.Json.Nodes.JsonArray("claude");
+            int Index(string what) { for (int i = 0; i < pinned.Count; i++) if (pinned[i]?.ToJsonString() == what) return i; return -1; }
+
+            if (cmd == "pin" && id == "claude")
+            {
+                if (Index("\"claude\"") >= 0) return null;
+                if (pinned.Count >= Deck.MaxPinned) return "The dock is full";
+                pinned.Insert(0, "claude");
+            }
+            else if (cmd == "pin" && id != null)
+            {
+                static System.Text.Json.Nodes.JsonNode? At(System.Text.Json.Nodes.JsonNode? list, int i) =>
+                    list is System.Text.Json.Nodes.JsonArray a && i >= 0 && i < a.Count ? a[i] : null;
+                var m = System.Text.RegularExpressions.Regex.Match(id, @"^p(\d)b(\d{1,2})$");
+                if (!m.Success || At(At(root["pages"], int.Parse(m.Groups[1].Value))?["buttons"], int.Parse(m.Groups[2].Value)) is not System.Text.Json.Nodes.JsonObject key)
+                    return "That key is gone";
+                if ((key["action"]?["type"]?.GetValue<string>() ?? "").Equals("stat", StringComparison.OrdinalIgnoreCase)) return "Live tiles can't go in the dock";
+                var copy = System.Text.Json.Nodes.JsonNode.Parse(key.ToJsonString())!;
+                if (Index(copy.ToJsonString()) >= 0) return null;
+                if (pinned.Count >= Deck.MaxPinned) return "The dock is full";
+                pinned.Add(copy);
+            }
+            else if (cmd == "unpin" && id == "claude")
+            {
+                int i = Index("\"claude\"");
+                if (i < 0) return null;
+                pinned.RemoveAt(i);
+            }
+            else if (cmd == "unpin" && id != null && id.Length > 1 && id[0] == 'd' && int.TryParse(id.AsSpan(1), out var di))
+            {
+                if (di < 0 || di >= pinned.Count) return null;
+                pinned.RemoveAt(di);
+            }
+            else if (cmd == "apps")
+            {
+                dock["apps"] = on;
+                if (max >= 1 && max <= 6) dock["max"] = max;
+            }
+            else return null;
+
+            _phoneSave = DateTime.UtcNow;
+            Save(root.ToJsonString(), "the phone (dock)");
+            return null;
+        }
     }
 
     /// <summary>deck.json as plain JSON (comments removed), for the editor.</summary>

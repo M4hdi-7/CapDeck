@@ -74,6 +74,11 @@ static class Program
                     tray.Balloon(ok ? "Claude Code connected" : "Claude Code not connected", msg);
                     claude.Refresh();
                 }),
+            new("Show Claude panel on phone", () =>
+            {
+                settings.SetClaudePanel(!settings.ClaudePanel);
+                server.BroadcastDeck();
+            }, Checked: settings.ClaudePanel),
             Spotify.IsConnected
                 ? new("Disconnect Spotify", Spotify.Disconnect)
                 : new("Connect Spotify (for the queue)", () =>
@@ -101,7 +106,7 @@ static class Program
         store.Changed += () =>
         {
             server.BroadcastDeck();
-            tray.Balloon("Buttons updated", "deck.json reloaded and sent to the phone.");
+            if (!store.FromPhone) tray.Balloon("Buttons updated", "deck.json reloaded and sent to the phone.");
         };
         store.Watch();
         server.ClientsChanged += n => UpdateTip(tray, n);

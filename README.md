@@ -39,7 +39,8 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 | **📊 Live tiles** | CPU with a history line, RAM, battery, disk, network speed and a clock. They turn amber, then red, when something needs attention. |
 | **🎙️ Meetings** | Mute every microphone in Windows, raise your hand or leave a Teams call. The meeting page appears by itself when a call starts. |
 | **🔀 Pages that follow you** | Link a page to an app: bring VS Code to the front and your coding keys appear. |
-| **🤖 Claude Code card** | Working / Needs you / Done with a timer and what Claude is doing, plus your 5-hour and weekly usage. It chimes when Claude needs you. |
+| **🤖 Claude Code card** | Working / Needs you / Done with a timer and what Claude is doing, plus your 5-hour and weekly usage. It chimes when Claude needs you. Don't use Claude? Untick it in the tray and the music player takes the space. |
+| **🚗 Drive theme** | Besides the keycaps, a car-dashboard look: a liquid-glass dock with the apps open on your laptop, Claude as a little character, rounded app icons, widgets, and a full-screen player tinted with the album's colours. Pick it with the Theme key. |
 | **🕰️ Rest screen** | A big keycap clock when the PC is locked or asleep, or the phone has been idle for a while. |
 | **⌨️ Type on PC** | Type on the phone's keyboard (any language) and send it to the PC or its clipboard. |
 | **🎮 Light on resources** | About 20 MB of memory, low priority, Windows efficiency mode. Game mode pauses the extras while a fullscreen game runs. |
@@ -47,6 +48,10 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 ## Screenshots
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/drive-home.png" alt="Drive theme home screen with the dock and rounded app icons"><br><sub><b>Drive theme.</b> Rounded app icons and a dock with the song, Claude as a little character and the apps open on your laptop. Hold the dock to change it.</sub></td>
+    <td width="50%"><img src="docs/drive-dash.png" alt="Drive dashboard with the song card, Claude rings and Up next"><br><sub><b>Dashboard.</b> The song with its cover, Claude's usage rings and Up next, side by side.</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/player-v2.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
     <td width="50%"><img src="docs/tiles-v2.png" alt="Live tiles page"><br><sub><b>Live tiles.</b> CPU, RAM, battery, clock, disk and network, measured only while they're on screen.</sub></td>

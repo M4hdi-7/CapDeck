@@ -16,13 +16,19 @@
 //   mic         { }  mutes every microphone for all of Windows; the key glows red while muted
 //   teams       { "cmd": "mute" | "camera" | "hand" | "leave" }  Teams' own shortcuts, sent to the call window
 //   game        { }  switches game mode between automatic and always on
-//   theme       { }  switches this phone between the light and dark look
+//   theme       { }  opens the theme picker on this phone (Keycaps Light, Keycaps Dark, Drive, Drive Dark)
 //   stat        { "stat": "cpu" | "ram" | "battery" | "disk" | "net" | "clock" }  a live tile; tap opens Task Manager or Settings
 //
 // Pages can show themselves: "duringCall": true during a Teams call (you go back afterwards),
 // "followApps": ["Code", "chrome"] when one of these apps (process names) comes to the front on the laptop.
 //
-// "theme": "light" (grey aluminium) or "dark" (black case, keys shading from light grey to charcoal row by row).
+// "theme": "light" (grey aluminium), "dark" (black case, keys shading from light grey to charcoal row by row)
+//   "drive" (a car-dashboard look: a glass dock, round app icons, and a player in the album's colours)
+//   or "drive-dark" (Drive at night: a dark wallpaper and dark glass).
+//   Each phone can pick its own with the Theme key.
+//
+// "dock": Drive's dock. { "pinned": ["claude", { a key }], "apps": true, "max": 3 }: what sits under the song (at most 4),
+//   then the deck's apps open on the laptop (at most "max"). Hold the dock on the phone to change it.
 //
 // "gameProcesses": games that always switch game mode on, by process name, e.g. ["FortniteClient-Win64-Shipping"].
 // Fullscreen games are detected anyway.

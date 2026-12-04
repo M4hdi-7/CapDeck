@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.4.0 — 5 December 2026
+
+- **Drive theme:** a new car-dashboard look next to the keycaps.
+  - A liquid-glass dock (WebGL; frosted CSS when WebGL isn't available) with:
+    - the time and the date, plus a red tag only when the laptop is offline or its battery is low
+    - the song, then what you pin (Claude to start with), then the deck's apps open on the laptop, newest first, as many as fit (at most 2, 3 or 4)
+    - a home / dashboard switch
+  - **Customize the dock:** hold it on the phone. Items jiggle, − takes one off, + on a key (or an open app) pins it, and the bar at the top turns open apps on or off and sets how many. The same options are in Customize deck on the laptop. Pinned keys are copies, saved in `deck.json` under `"dock"`.
+  - **Spark,** Claude as a little character: looks around while working, hops with a red badge when it needs you, smiles with a green tick when done, and sleeps when idle. It sits in the dock and in the middle of the usage rings.
+  - Keys become rounded app icons with name pills and running dots; pages are dots.
+  - Live tiles become ring widgets.
+  - The dashboard holds the song card in the album's colours, Claude's usage rings, and Up next (or the laptop's clock and battery).
+  - The song card puts the cover in the middle with the title and artist centred under it, the time either side of the bar, then the keys and the volume. A title too long for its line waits a moment, then scrolls slowly round so all of it can be read, like Apple Music.
+  - The big player is full-screen in the album's colours. It has a draggable scrubber, shuffle / repeat / like, a volume pop-up and a slide-in Up next.
+  - The rest screen becomes a lock-screen clock.
+  - The Claude card shows usage rings with Spark in the middle, a state pill with its timer, what Claude is doing, and when the limits reset (on wider screens).
+  - Play, pause and skip are filled shapes with their corners rounded into them (an even gap between the pause bars); shuffle, repeat and like are matching pills that fill white when on.
+  - Motion:
+    - the cover flies from its card into the big player while the album's colours fade in, and flies back on close (the dock's thumbnail stays put, so the cover lands on it without blinking)
+    - home and dashboard swap: one fades out before the other zooms or rises in
+    - presses spring back
+    - the page dot stretches to the next page
+    - sheets and the Up next / volume panels spring out of their buttons
+    - all of it is off when the phone asks for reduced motion
+  - The numpad has flat calculator keys, like Apple's Calculator: white digits, grey operators and an orange Enter (dark grey digits in Drive Dark).
+- **Drive Dark:** Drive at night, with a graphite wallpaper and dark glass (`"theme": "drive-dark"`).
+- **Full screen on phones with a Dynamic Island or notch:** the case or wallpaper runs to the screen's edges instead of black bands. Keys and cards stay inside the safe area; in Drive the dock moves out to the side without the island.
+- **Theme picker:** the Theme key opens a sheet with Keycaps Light, Keycaps Dark, Drive and Drive Dark. Each phone keeps its own pick.
+- **Claude panel switch:** tray → *Show Claude panel on phone* hides the Claude card (and its chime) for people who don't use Claude Code; the music player takes its place. It starts on only if Claude Code is installed on the PC.
+- **Laptop battery** is sent to the phone (the Drive dock warns when it's low) and updates when it changes.
+
 ## 1.3.0 — 2 December 2026
 
 - **Connect Claude Code:** a new tray item adds CapDeck's hooks to Claude Code's `settings.json` in one click, so the Claude card shows Working / Needs you / Done. It only touches CapDeck's own entries, keeps a backup (`settings.json.capdeck-backup`), never writes a file that isn't valid JSON, and **Disconnect Claude Code** removes them again. Hooks added by hand are recognised.

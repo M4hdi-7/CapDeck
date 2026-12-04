@@ -101,7 +101,25 @@ It goes away by itself when the reason does (unlock, laptop back, music starts, 
 
 ### Theme
 
-Two looks: **dark** (black case, keys shading from light grey on top to charcoal at the bottom) and **light** (grey aluminium). `deck.json` sets the default; the **Theme** key (Tools) switches just this phone.
+Four looks. The **Theme** key (Tools) opens a picker; the pick is kept on that phone only. `deck.json` sets the default for phones that haven't picked one.
+
+- **Keycaps Dark:** black case, keys shading from light grey on top to charcoal at the bottom.
+- **Keycaps Light:** grey aluminium.
+- **Drive:** a car-dashboard look.
+  - A **glass dock** on the left shows:
+    - the time and the date; a red tag appears under them only when the laptop is offline or its battery is low
+    - the song playing (tap to open the player)
+    - what you pinned: **Spark** (Claude as a little character: it looks around while Claude works, hops with a red badge when Claude needs you, smiles when done, sleeps when idle; tap it for the dashboard) and any keys
+    - below a thin line, the deck's apps that are **open on the laptop**, newest first, as many as fit (tap one to bring it to the front)
+    - a button that switches between the **home screen** (your keys as rounded app icons, pages as dots: swipe or tap a dot) and the **dashboard** (the song card, the Claude card and Up next, or the laptop's clock and battery). On the song card a long title scrolls slowly round so you can read all of it; tap the cover or the title for the big player.
+  - The **big player** takes its background from the album's colours. It has a scrubber you can drag, shuffle / repeat / like, a volume pop-up and Up next behind the list button.
+  - **Hold the dock** to change it: the items jiggle, **−** takes one off, **+** on a key (or on an open app) pins it, and the bar at the top switches **Open apps** on or off and sets **at most 2, 3 or 4**. **Done** (or the home button) finishes. Up to 4 pinned items.
+  - The numpad has flat calculator keys, like Apple's Calculator.
+  - The dock is drawn with WebGL. Without it, a frosted dock is drawn instead.
+  - On phones with a Dynamic Island or notch, Drive fills the whole screen: the wallpaper runs under the island and into the corners, and the dock moves to the side without the island.
+- **Drive Dark:** Drive at night, with a graphite wallpaper and dark glass.
+
+All themes fill the screen edge to edge; keys and cards stay clear of the island, the corners and the home bar.
 
 ---
 
@@ -119,6 +137,8 @@ CapDeck has no window. Its orange icon sits in the system tray; **right-click** 
 | Connect / Disconnect Spotify | Optional, for the queue (see §6) |
 | Edit buttons (deck.json) | Opens your button file |
 | Open data folder | `%APPDATA%\CapDeck` |
+| Connect / Disconnect Claude Code | Adds or removes CapDeck's hooks in Claude Code's settings (see §5) |
+| Show Claude panel on phone | Checkmark = the phone shows the Claude card. Untick it if you don't use Claude Code: the music player gets the room. By default it's on only if Claude Code is installed on this PC |
 | Start with Windows | Checkmark = starts when you sign in |
 | Exit CapDeck | Stops it |
 
@@ -165,6 +185,7 @@ Tray → **Customize deck…** opens the editor in your browser (it only works o
 - **Live info** keys show a live number: CPU (with a short history line), RAM, battery, disk free space, network speed, or a clock. They turn amber, then red, when a number needs attention, and a tap opens Task Manager or the matching Settings page. The laptop only measures while such a key is on screen.
 - **Show this page by itself** (under the page name): tick **During a Teams call**, and/or pick apps from **When an app is in front…** (the list shows apps that are open right now; open the app, come back, and pick it). Only one page can be the call page, and an app belongs to one page.
 - **Drag** a key onto another slot to swap them.
+- **Dock** (bottom of the side panel, for the Drive look): what's pinned, with ✕ to take it off; **Pin "…" to the dock** for the selected key; **+ Claude** if you took Claude off; **Show apps open on the laptop** and **At most**. Changes made on the phone show up here too.
 - Every change saves at once and appears on the phone a second later. **Undo** steps back. The previous file is also kept as `deck.json.bak`.
 
 ### By hand: `deck.json`
@@ -175,14 +196,17 @@ Tray → **Edit buttons (deck.json)**. Save the file and the phone updates withi
 
 ```jsonc
 {
-  "theme": "dark",                  // "dark" or "light"
+  "theme": "dark",                  // "dark", "light", "drive" or "drive-dark"
   "clickSound": true,               // key clicks and the Claude chime
   "coverLookup": "itunes",          // "off" = never look covers up online
   "spotifyClientId": "",            // optional, for the queue (§6)
   "gameProcesses": ["FortniteClient-Win64-Shipping"],
+  "dock": { "pinned": ["claude"], "apps": true, "max": 3 },   // Drive's dock (below)
   "pages": [ { "name": "Main", "buttons": [ ... ] } ]
 }
 ```
+
+**dock** (Drive only): `pinned` lists what sits under the song, in order: `"claude"` or a whole key (same format as on a page, live tiles excepted), at most 4. `apps` shows the deck's app keys that are open on the laptop below them; `max` is how many (1 to 6, as many as fit). Without `"dock"`, Claude is pinned and open apps are on.
 
 Up to **6 pages** with **12 keys** each (4 × 3). Fewer keys leave empty slots.
 
@@ -210,7 +234,7 @@ A page can show itself: `"duringCall": true` during a Teams call, `"followApps":
 | `teams` | `cmd` | `hand`, `leave`, `mute`, `camera` (Teams shortcuts, during a call) |
 | `type` | none | Keyboard sheet |
 | `game` | none | Game mode: on / automatic |
-| `theme` | none | Light / dark on this phone |
+| `theme` | none | Opens the theme picker on this phone |
 | `stat` | `stat` | Live tile: `cpu`, `ram`, `battery`, `disk`, `net`, `clock` |
 | `audioOutput` | optional `devices` | Switch speakers/headphones (not in the default layout) |
 

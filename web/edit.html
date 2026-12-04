@@ -71,6 +71,23 @@ aside h3{margin:0 0 14px;font-size:16px}
 .chip{display:flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 10px;border:1px solid #ff8a1f;border-radius:8px;background:#fff7ef;font-weight:600}
 .chip button{width:20px;height:20px;border-radius:5px;color:#9a4a00;font-weight:800}
 .chip button:hover{background:#ffe3c7}
+.dock{margin-top:22px;padding-top:16px;border-top:1px solid #e3e5e8}
+.dock h4{margin:0 0 4px;font-size:14px}
+.drow{display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 10px;border:1px solid #e3e5e8;border-radius:10px;margin-bottom:6px;font-weight:600}
+.drow small{margin-left:auto;font-weight:500;color:#8a8f98;font-size:12px}
+.drow .dfc{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex:none;background:#e9eaed;color:#1d1f23;overflow:hidden}
+.drow .dfc svg{width:16px;height:16px}
+.drow .dfc img{width:20px;height:20px;object-fit:contain}
+.drow .dfc .em{font-size:13px;font-weight:800}
+.drow .dfc.np{background:linear-gradient(#fd5b72,#f22a48);color:#fff}
+.drow .dfc.cl{background:radial-gradient(85% 85% at 34% 26%,#ffc98a,#ff9a3d 45%,#e45f1a);border-radius:50%}
+.drow .x{margin-left:auto;width:26px;height:26px;border-radius:6px;color:#8a8f98;font-weight:800}
+.drow .x:hover{background:#f3f4f6;color:#c62828}
+.dadd{width:100%;height:36px;border-radius:10px;border:1.5px dashed #c9ccd2;color:#c05a00;font-weight:600;font-size:13px;margin-bottom:6px}
+.dadd:disabled{color:#9aa0a8;cursor:default}
+.dopt{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;font-weight:600}
+.dopt select{height:32px;border:1px solid #d6d9de;border-radius:8px;padding:0 8px;background:#fff}
+.dopt input{width:18px;height:18px;margin:0;accent-color:#ff8a1f}
 .autobar select{height:32px;border:1px solid #d6d9de;border-radius:8px;padding:0 8px;background:#fff;max-width:220px}
 </style>
 </head>
@@ -142,7 +159,7 @@ aside h3{margin:0 0 14px;font-size:16px}
     ['type', 'Type on PC', function () { return { type: 'type' }; }, 'Type on PC', 'keys'],
     ['game', 'Game mode', function () { return { type: 'game' }; }, 'Game mode', 'pad', 'orange'],
     ['stat', 'Live info (CPU, RAM, battery…)', function () { return { type: 'stat', stat: 'cpu' }; }, 'CPU', 'pulse'],
-    ['theme', 'Light / dark theme', function () { return { type: 'theme' }; }, 'Theme', 'contrast']
+    ['theme', 'Theme picker', function () { return { type: 'theme' }; }, 'Theme', 'contrast']
   ];
   function kindOf(a) {
     if (!a) return '';
@@ -200,14 +217,27 @@ aside h3{margin:0 0 14px;font-size:16px}
     saveTimer = setTimeout(save, ms);
   }
   function save() {
-    fetch('/api/deck', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CapDeck': '1' }, body: JSON.stringify(forSave()) })
+    // The phone may have changed the dock since this page loaded: keep its version unless the dock was changed here.
+    var latest = ST.dockDirty ? Promise.resolve() : fetchDock();
+    latest.then(function () {
+      return fetch('/api/deck', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CapDeck': '1' }, body: JSON.stringify(forSave()) });
+    })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) { if (res.ok) setStatus('Saved · on the phone'); else setStatus(res.j.error || 'Not saved', true); })
+      .then(function (res) { if (res.ok) { ST.dockDirty = false; setStatus('Saved · on the phone'); } else setStatus(res.j.error || 'Not saved', true); })
       .catch(function () { setStatus('CapDeck isn\'t running', true); });
+  }
+  function fetchDock() {
+    return fetch('/api/deck').then(function (r) { return r.json(); }).then(function (d) {
+      if (JSON.stringify(d.dock) === JSON.stringify(deck.dock)) return;
+      if (d.dock) deck.dock = d.dock; else delete deck.dock;
+      render();
+    }).catch(function () { });
   }
   $('undo').addEventListener('click', function () {
     if (!history.length) return;
+    var before = JSON.stringify(deck.dock);
     deck = history.pop();
+    if (JSON.stringify(deck.dock) !== before) ST.dockDirty = true;
     $('undo').disabled = !history.length;
     if (ST.page >= deck.pages.length) ST.page = 0;
     render();
@@ -248,7 +278,7 @@ aside h3{margin:0 0 14px;font-size:16px}
         return '<div class="k ' + cls + '" style="cursor:default;font-size:18px;grid-column:' + k[1] + (k[3] === 'w' ? ' / span 2' : '') + ';grid-row:' + k[2] + (k[3] === 't' ? ' / span 2' : '') + '">' + esc(k[0]) + '</div>';
       }).join('') + '</div>';
       $('hint').textContent = 'The numpad has a fixed layout. Rename, move or delete the page above.';
-      $('side').innerHTML = '<h3>Numpad page</h3><p class="note">Sends real numpad keys to the laptop. ⌫ repeats while held on the phone.</p>';
+      $('side').innerHTML = '<h3>Numpad page</h3><p class="note">Sends real numpad keys to the laptop. ⌫ repeats while held on the phone.</p>' + dockHtml(null);
       return;
     }
 
@@ -283,7 +313,10 @@ aside h3{margin:0 0 14px;font-size:16px}
       .catch(function () { loadWindows.busy = false; });
   }
   // The list only shows open apps: refresh it when you come back to this tab after opening one.
-  window.addEventListener('focus', function () { if (deck && (!document.activeElement || document.activeElement.id !== 'follow')) loadWindows(); });
+  window.addEventListener('focus', function () {
+    if (deck && (!document.activeElement || document.activeElement.id !== 'follow')) loadWindows();
+    if (deck && !ST.dockDirty && $('status').textContent.indexOf('Saving') < 0) fetchDock(); // the phone may have changed the dock
+  });
 
   function renderSide() {
     var p = page(), b = slots(p)[ST.sel], el = $('side');
@@ -316,9 +349,42 @@ aside h3{margin:0 0 14px;font-size:16px}
         (complete(b) ? '' : '<p class="note">Finish this key (pick the ' + (current === 'app' ? 'app' : 'details') + ') and it appears on the phone.</p>') +
         '<button class="del" id="remove">Remove key</button>';
     }
-    el.innerHTML = html;
+    el.innerHTML = html + dockHtml(b);
     if (current === 'app') renderApps();
   }
+
+  // ---------- the dock (Drive look) ----------
+  // Pinned keys are copies, so moving keys around the pages doesn't change the dock. The phone can change it too
+  // (hold the dock); this page then picks up its version before saving, unless the dock was changed here.
+  var MAXPIN = 4;
+  function dock() {
+    if (!deck.dock) deck.dock = {};
+    if (!deck.dock.pinned) deck.dock.pinned = ['claude'];
+    return deck.dock;
+  }
+  function samekey(a, b) { return !!a && !!b && JSON.stringify(a) === JSON.stringify(b); }
+  function dockHtml(sel) {
+    var d = deck.dock || {}, pinned = d.pinned || ['claude'], apps = d.apps !== false, max = d.max || 3;
+    var canPin = sel && complete(sel) && (sel.action || {}).type !== 'stat';
+    var already = canPin && pinned.some(function (p) { return samekey(p, sel); });
+    var h = '<section class="dock" aria-label="Dock"><h4>Dock</h4><p class="note">In the Drive look, on the left of the phone. You can also hold the dock on the phone to change it.</p>' +
+      '<div class="drow"><span class="dfc np">' + ic('note') + '</span>Now playing<small>always first</small></div>';
+    pinned.forEach(function (p, i) {
+      if (p === 'claude') h += '<div class="drow"><span class="dfc cl"></span>Claude<button class="x" data-unpin="' + i + '" aria-label="Remove Claude from the dock">✕</button></div>';
+      else if (p && typeof p === 'object') h += '<div class="drow"><span class="dfc">' + face(p) + '</span>' + esc(p.label || 'Key') + '<button class="x" data-unpin="' + i + '" aria-label="Remove ' + esc(p.label) + ' from the dock">✕</button></div>';
+    });
+    var full = pinned.length >= MAXPIN;
+    if (sel !== null) {
+      h += '<button class="dadd" data-pindock="1"' + (canPin && !already && !full ? '' : ' disabled') + '>' +
+        (!canPin ? (sel ? 'Live tiles and unfinished keys can’t be pinned' : 'Select a key to pin it') : already ? '“' + esc(sel.label) + '” is in the dock' : full ? 'The dock is full (' + MAXPIN + ' pinned)' : '+ Pin “' + esc(sel.label) + '” to the dock') + '</button>';
+    }
+    if (pinned.indexOf('claude') < 0 && !full) h += '<button class="dadd" data-pinclaude="1">+ Claude</button>';
+    h += '<label class="dopt">Show apps open on the laptop<input type="checkbox" id="dockapps"' + (apps ? ' checked' : '') + '></label>' +
+      '<label class="dopt">At most<select id="dockmax"' + (apps ? '' : ' disabled') + '>' + [2, 3, 4].map(function (n) { return '<option' + (n === max ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<p class="note">Open apps are the deck\'s app keys running on the laptop, newest first, as many as fit.</p></section>';
+    return h;
+  }
+  function changeDock(fn) { change(function () { fn(dock()); ST.dockDirty = true; }, true); }
 
   function renderApps() {
     var list = $('applist');
@@ -383,6 +449,9 @@ aside h3{margin:0 0 14px;font-size:16px}
     if (t.dataset.unfollow !== undefined) { var ui = +t.dataset.unfollow; change(function () { var p = page(); p.followApps.splice(ui, 1); if (!p.followApps.length) delete p.followApps; }, true); return; }
     if (t.dataset.cap !== undefined) { setKey(function (b) { if (t.dataset.cap) b[ST.sel].cap = t.dataset.cap; else delete b[ST.sel].cap; }, true); return; }
     if (t.id === 'remove') { setKey(function (b) { b[ST.sel] = null; }, true); return; }
+    if (t.dataset.unpin !== undefined) { var di = +t.dataset.unpin; changeDock(function (d) { d.pinned.splice(di, 1); }); return; }
+    if (t.dataset.pindock) { var sk = JSON.parse(JSON.stringify(slots(page())[ST.sel])); changeDock(function (d) { if (d.pinned.length < MAXPIN) d.pinned.push(sk); }); return; }
+    if (t.dataset.pinclaude) { changeDock(function (d) { if (d.pinned.indexOf('claude') < 0) d.pinned.unshift('claude'); }); return; }
     if (t.id === 'record') { ST.recording = !ST.recording; renderSide(); if (ST.recording) $('keys').focus(); return; }
   });
 
@@ -398,6 +467,8 @@ aside h3{margin:0 0 14px;font-size:16px}
       }, true);
       ST.q = '';
     }
+    if (e.target.id === 'dockapps') { var on2 = e.target.checked; changeDock(function (d) { d.apps = on2; }); return; }
+    if (e.target.id === 'dockmax') { var mx = +e.target.value; changeDock(function (d) { d.max = mx; }); return; }
     if (e.target.id === 'duringcall') {
       var on = e.target.checked;
       change(function () { deck.pages.forEach(function (p, i) { if (i === ST.page && on) p.duringCall = true; else delete p.duringCall; }); }, true);

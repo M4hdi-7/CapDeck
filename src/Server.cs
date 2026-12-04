@@ -29,7 +29,7 @@ sealed class Server
     readonly SemaphoreSlim _actionGate = new(1, 1);
 
     // Game mode: "auto" follows the game detector, "on" is forced from the phone.
-    Timer? _gameTimer, _idleTrimTimer, _usageTimer, _statsTimer;
+    Timer? _gameTimer, _idleTrimTimer, _usageTimer, _statsTimer, _batteryTimer;
     readonly Stats _stats = new();
     readonly object _statsLock = new();
     int _statsPeriod = Timeout.Infinite;
@@ -100,7 +100,24 @@ sealed class Server
     // ---------- laptop state, for the phone's rest screen ----------
     volatile bool _locked, _asleep;
 
-    string PcJson() => Json(j => { j.WriteString("t", "pc"); j.WriteString("state", _asleep ? "asleep" : _locked ? "locked" : "on"); });
+    string PcJson() => Json(j =>
+    {
+        j.WriteString("t", "pc");
+        j.WriteString("state", _asleep ? "asleep" : _locked ? "locked" : "on");
+        // The laptop's battery, for the status corner of the dock in the Drive theme.
+        if (Stats.Battery() is var (pct, charging)) { j.WriteNumber("bat", pct); j.WriteBoolean("charging", charging); }
+    });
+
+    /// <summary>Once a minute while a phone is connected: tell it when the battery level or charger changed.</summary>
+    (int, bool)? _lastBattery;
+    void CheckBattery()
+    {
+        if (ClientCount == 0) return;
+        var b = Stats.Battery();
+        if (b == _lastBattery) return;
+        _lastBattery = b;
+        Broadcast(PcJson());
+    }
 
     /// <summary>From the tray window: the session locked or unlocked, or the laptop is going to sleep or woke up.</summary>
     public void OnSystemMessage(uint msg, int code)
@@ -205,6 +222,7 @@ sealed class Server
         _gameTimer = new Timer(_ => CheckGame());
         _usageTimer = new Timer(_ => _ = _claude.RefreshUsage());
         _statsTimer = new Timer(_ => SendStats());
+        _batteryTimer = new Timer(_ => CheckBattery(), null, 60_000, 60_000);
         _idleTrimTimer = new Timer(_ => { if (ClientCount == 0) Memory.Trim("no phone for a minute"); });
         _ = AcceptLoop();
         Log.Write($"Listening on port {_settings.Port}");
@@ -217,9 +235,15 @@ sealed class Server
         _runningTimer?.Dispose();
         _callTimer?.Dispose();
         _statsTimer?.Dispose();
+        _batteryTimer?.Dispose();
     }
 
-    public void BroadcastDeck() => Broadcast(HelloJson());
+    public void BroadcastDeck()
+    {
+        Broadcast(HelloJson());
+        // Button ids can change (a key pinned to the dock is a new one): send the running apps again.
+        _ = Task.Run(() => CheckRunning(force: true));
+    }
 
     async Task AcceptLoop()
     {
@@ -629,6 +653,16 @@ sealed class Server
             return;
         }
 
+        if (type == "dock" && cmd != null)
+        {
+            // Pin or unpin from the phone (hold the dock). Saved to deck.json; the reload sends the new dock to every phone.
+            string? problem;
+            try { problem = await Task.Run(() => _store.EditDock(cmd, id, flag, double.IsNaN(num) ? 0 : (int)num)); }
+            catch (Exception ex) { problem = "Couldn't save the dock: " + ex.Message; Log.Write("dock edit failed: " + ex.Message); }
+            if (problem != null) await c.Send(Toast(problem));
+            return;
+        }
+
         if (type == "press" && id != null)
         {
             var button = _store.Current.Find(id);
@@ -738,6 +772,18 @@ sealed class Server
             j.WriteString("name", Net.LocalName()); // the phone tries this name and moves to it if it can reach it
             j.WriteBoolean("clickSound", d.ClickSound);
             j.WriteString("theme", d.Theme);
+            j.WriteBoolean("claude", _settings.ClaudePanel);
+            j.WriteStartObject("dock");
+            j.WriteBoolean("apps", d.DockApps);
+            j.WriteNumber("max", d.DockMax);
+            j.WriteStartArray("pinned");
+            foreach (var o in d.DockOrder)
+            {
+                if (o == "claude") j.WriteStringValue("claude");
+                else if (d.Find(o) is { } db) WriteButton(j, db);
+            }
+            j.WriteEndArray();
+            j.WriteEndObject();
             j.WriteStartArray("pages");
             foreach (var p in d.Pages)
             {
@@ -755,23 +801,30 @@ sealed class Server
                 foreach (var b in p.Buttons)
                 {
                     if (b == null) { j.WriteNullValue(); continue; }
-                    j.WriteStartObject();
-                    j.WriteString("id", b.Id);
-                    j.WriteString("label", b.Label);
-                    if (b.IconUrl != null) j.WriteString("img", b.IconUrl);
-                    else if (b.Icon != null && b.Icon != "app") j.WriteString("icon", b.Icon);
-                    if (b.Cap != null) j.WriteString("cap", b.Cap);
-                    j.WriteBoolean("app", b.ProcessName != null);
-                    // Buttons the phone handles itself: the output key shows the live device, the type key opens the keyboard.
-                    if (b.Action.Type is "audiooutput" or "type" or "mic" or "teams" or "game" or "theme" or "stat") j.WriteString("kind", b.Action.Type);
-                    if (b.Action.Stat != null) j.WriteString("stat", b.Action.Stat);
-                    j.WriteEndObject();
+                    WriteButton(j, b);
                 }
                 j.WriteEndArray();
                 j.WriteEndObject();
             }
             j.WriteEndArray();
         });
+    }
+
+    static void WriteButton(Utf8JsonWriter j, Button b)
+    {
+        j.WriteStartObject();
+        j.WriteString("id", b.Id);
+        j.WriteString("label", b.Label);
+        if (b.IconUrl != null) j.WriteString("img", b.IconUrl);
+        else if (b.Icon != null && b.Icon != "app") j.WriteString("icon", b.Icon);
+        if (b.Cap != null) j.WriteString("cap", b.Cap);
+        j.WriteBoolean("app", b.ProcessName != null);
+        // The app's process, so the dock shows an app once even when two keys open it.
+        if (b.ProcessName != null) j.WriteString("proc", b.ProcessName.ToLowerInvariant());
+        // Buttons the phone handles itself: the output key shows the live device, the type key opens the keyboard.
+        if (b.Action.Type is "audiooutput" or "type" or "mic" or "teams" or "game" or "theme" or "stat") j.WriteString("kind", b.Action.Type);
+        if (b.Action.Stat != null) j.WriteString("stat", b.Action.Stat);
+        j.WriteEndObject();
     }
 
     static string Toast(string text) => Json(j => { j.WriteString("t", "toast"); j.WriteString("text", text); });

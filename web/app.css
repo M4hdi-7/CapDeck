@@ -11,9 +11,13 @@ button:focus{outline:none}
 #stage{--acc:#ff8a1f;--acc1:#ff9a3c;--acc2:#f27a0c;--accside:#b45309;--accink:#fff}
 #stage.th-spotify{--acc:#1ed760;--acc1:#2fe06c;--acc2:#1db954;--accside:#13843b;--accink:#0b0b0b}
 #stage.th-youtube{--acc:#ff2a3a;--acc1:#ff4050;--acc2:#e3001b;--accside:#99000f;--accink:#fff}
+/* The stage covers the whole screen, under the notch or Dynamic Island, the rounded corners and the home bar, so the
+   case (or the wallpaper) runs to the edges. fit() sets --it/--ir/--ib/--il: the gaps from the stage's edges to the
+   layout's own box, inside the safe areas. Everything you read or tap sits in that box. */
 #stage{position:absolute;left:50%;top:50%;width:667px;height:375px;transform:translate(-50%,-50%);transform-origin:50% 50%;
-  background:radial-gradient(circle at 5px 5px,#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at 5px calc(100% - 5px),#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#8f8f89 0 2px,transparent 2.5px),linear-gradient(180deg,#dededa,#c8c8c2)}
-#ui{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;padding:10px}
+  --it:0px;--ir:0px;--ib:0px;--il:0px;background:linear-gradient(180deg,#dededa,#c8c8c2)}
+#ui:not(.drv){background:radial-gradient(circle at 5px 5px,#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at 5px calc(100% - 5px),#8f8f89 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#8f8f89 0 2px,transparent 2.5px)}
+#ui{position:absolute;top:var(--it);right:var(--ir);bottom:var(--ib);left:var(--il);display:grid;grid-template-columns:250px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:10px;padding:10px}
 
 /* ---- displays (recessed black screens) ---- */
 .disp,.cl,.isl{background:#0e100d;color:#f1f1ea;box-shadow:inset 0 2px 7px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.75);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -199,7 +203,7 @@ button:focus{outline:none}
 
 /* keyboard sheet: sits at the top so the iPhone keyboard doesn't cover it */
 .ov{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;background:rgba(30,30,28,.38)}
-.sheet{position:absolute;left:10px;right:10px;top:10px;height:150px;display:flex;gap:10px;padding:10px;border-radius:14px;background:linear-gradient(#e4e4e0,#cacac4);box-shadow:0 6px 0 #a3a39c,0 12px 24px rgba(0,0,0,.4)}
+.sheet{position:absolute;left:calc(var(--il) + 10px);right:calc(var(--ir) + 10px);top:calc(var(--it) + 10px);height:150px;display:flex;gap:10px;padding:10px;border-radius:14px;background:linear-gradient(#e4e4e0,#cacac4);box-shadow:0 6px 0 #a3a39c,0 12px 24px rgba(0,0,0,.4)}
 #txt{flex:1;min-width:0;resize:none;border:0;border-radius:10px;padding:10px 12px;background:#0e100d;color:#f1f1ea;font:16px/1.35 ui-monospace,"SF Mono",Menlo,Consolas,monospace;box-shadow:inset 0 2px 7px rgba(0,0,0,.85);outline:none;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none;caret-color:#ff8a1f}
 #txt::placeholder{color:#6b6e66}
 .sacts{width:120px;flex:none;display:flex;flex-direction:column;gap:9px;padding-bottom:4px}
@@ -221,7 +225,7 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 .xp{position:absolute;top:0;right:0;bottom:0;left:0;z-index:4;background:#0b0b0c;color:#fff;overflow:hidden}
 .xglow{position:absolute;top:0;right:0;bottom:0;left:0;transition:background .8s}
 .xshade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(10,10,11,.2),rgba(10,10,11,.72) 62%)}
-.xwrap{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-columns:326px minmax(0,1fr);gap:12px;padding:12px}
+.xwrap{position:absolute;top:var(--it);right:var(--ir);bottom:var(--ib);left:var(--il);display:grid;grid-template-columns:326px minmax(0,1fr);gap:12px;padding:12px}
 /* Up next shown: the cover centred with its keys beside it, the song underneath, transport at the bottom */
 .xlc{display:grid;grid-template-columns:minmax(0,1fr) 184px 46px minmax(0,1fr);grid-template-rows:184px auto minmax(0,1fr) auto auto;
   grid-template-areas:". art keys ." "info info info info" ". . . ." "sc sc sc sc" "ctl ctl ctl ctl";column-gap:12px;row-gap:10px;min-height:0}
@@ -319,7 +323,8 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 html.dark body,html.dark #rotate{background:linear-gradient(180deg,#1d1e21,#121315)}
 html.dark #rotate{color:#e6e7e9}
 html.dark #rotate span{color:#8b8e93}
-html.dark #stage{background:radial-gradient(circle at 5px 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at 5px calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px),linear-gradient(180deg,#222326,#161719)}
+html.dark #stage{background:linear-gradient(180deg,#222326,#161719)}
+html.dark #ui:not(.drv){background:radial-gradient(circle at 5px 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at 5px calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px)}
 html.dark .disp,html.dark .cl,html.dark .isl{background:#08090a;box-shadow:inset 0 2px 7px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.06),0 1px 0 rgba(255,255,255,.07)}
 html.dark .cl.st-waiting{box-shadow:inset 0 0 0 2px #ffc43d,inset 0 2px 7px rgba(0,0,0,.95)}
 html.dark .cl.st-working{box-shadow:inset 0 0 0 2px #ff8a1f,inset 0 2px 7px rgba(0,0,0,.95)}
@@ -346,7 +351,7 @@ html.dark .ov{background:rgba(0,0,0,.5)}
 /* ---------- rest screen: the time on four big keycaps, shaded like the F75 ---------- */
 .rest{position:absolute;top:0;right:0;bottom:0;left:0;z-index:8;background:radial-gradient(120% 90% at 50% 0%,#26272b,#0c0c0e 70%);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .6s}
 .rest.in{opacity:1}
-.rin{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:20px 28px 22px;transition:transform 2s}
+.rin{position:absolute;top:var(--it);right:var(--ir);bottom:var(--ib);left:var(--il);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:20px 28px 22px;transition:transform 2s}
 .rtop,.rbot{display:flex;align-items:center;justify-content:space-between;gap:20px;min-width:0}
 .rdate{font-size:17px;font-weight:700;color:#9a9da3;letter-spacing:.01em}
 .rwhy{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#6b6e74;white-space:nowrap}
@@ -369,3 +374,458 @@ html.dark .ov{background:rgba(0,0,0,.5)}
 .rcl.working{color:#ff8a1f}.rcl.waiting{color:#ffc43d}.rcl.done{color:#5be37d}
 @media (prefers-reduced-motion:reduce){.rcol{animation:none}.rest,.rin{transition:none}}
 @media (prefers-reduced-motion:reduce){.isl.wait .sled{animation:none}}
+
+/* ---------- Claude panel off (tray menu): the player takes the whole left column, with a bigger cover ---------- */
+#ui.nocl .side{grid-template-rows:minmax(0,1fr)}
+#ui.nocl .mus{min-height:0}
+#ui.nocl .disp{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+#ui.nocl .mtop{align-items:flex-start;gap:12px}
+#ui.nocl .art{width:112px;height:112px}
+#ui.nocl .mside{padding-top:2px}
+#ui.nocl .mt{font-size:16px;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;line-height:1.2;margin-top:6px}
+#ui.nocl .ma{font-size:13px;margin-top:4px}
+.tallscr #ui.nocl .art{width:170px;height:170px}
+.knob{display:none}
+
+/* ---------- theme picker (every theme): opened by the Theme key ---------- */
+.tp{position:absolute;top:0;right:0;bottom:0;left:0;padding:var(--it) var(--ir) var(--ib) var(--il);z-index:7;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.tps{width:620px;max-width:calc(100% - 40px);background:#1c1c1e;color:#fff;border-radius:22px;padding:14px 18px 14px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:tpin .42s cubic-bezier(.34,1.3,.64,1)}
+@keyframes tpin{from{opacity:0;transform:translateY(30px) scale(.94)}}
+.tph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tph h2{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.tph button{color:#0a84ff;font-size:16px;font-weight:600;padding:8px 4px}
+.tpc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tpo{display:flex;flex-direction:column;text-align:left;position:relative;color:#fff}
+.tpo b{font-size:14px;font-weight:600;margin-top:9px;letter-spacing:-.2px}
+.tpo small{font-size:11px;color:#98989d;margin-top:1px}
+.pv{display:flex;gap:6px;height:96px;border-radius:13px;padding:7px;overflow:hidden;box-shadow:inset 0 0 0 1px #3a3a3c;transition:box-shadow .2s,transform .15s}
+.tpo:active .pv{transform:scale(.96)}
+.tpo.on .pv{box-shadow:0 0 0 2.5px #0a84ff}
+.tpo.on:after{content:"";position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:2px solid #1c1c1e;
+  background:#0a84ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+.pv-light{background:#d4d4cf}.pv-dark{background:#232427}
+.pv-drive{padding:4px;background:radial-gradient(80% 90% at 15% 10%,#f4ede2,rgba(244,237,226,0) 70%),linear-gradient(135deg,#e6dccf 0%,#b9afa6 45%,#7c7a86 75%,#8f9ab0 100%)}
+.ppl{width:38%;flex:none;border-radius:5px;background:#0a0a0a}
+.pv-dark .ppl{box-shadow:inset 0 0 0 1px #3a3a3c}
+.pgd{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px}
+.pv-light .pgd i{border-radius:3px;background:#b8b8b3;box-shadow:0 2px 0 #8a8a86}
+.pv-dark .pgd i{border-radius:3px;background:#bdbdbb;box-shadow:0 2px 0 #6f6f6d}
+.pv-dark .pgd i:nth-child(n+5){background:#8e8e8c;box-shadow:0 2px 0 #575755}
+.pv-dark .pgd i:nth-child(n+9){background:#4a4a4c;box-shadow:0 2px 0 #2a2a2b}
+.pdk{width:15px;flex:none;border-radius:8px;background:rgba(255,255,255,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),inset 0 1px 0 #fff,0 2px 5px rgba(0,0,0,.15)}
+.pv-drive .pgd{padding:9px 8px 9px 6px;gap:8px 10px}
+.pv-drive .pgd i{border-radius:5px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.pv-drive .pgd i:nth-child(7){background:#8a8a90}.pv-drive .pgd i:nth-child(8){background:#2f9bff}.pv-drive .pgd i:nth-child(9){background:#8a3ffc}
+.pv-drive .pgd i:nth-child(10){background:#2e2b8f}.pv-drive .pgd i:nth-child(11){background:#ff9500}.pv-drive .pgd i:nth-child(12){background:#ff2d55}
+.tps p{margin-top:12px;font-size:12px;color:#98989d}
+
+/* =====================================================================================================================
+   Drive theme: a car-dashboard look in Apple's design language. A floating glass dock on the left (drawn by WebGL,
+   see glassPaint in app.js), round-cornered icons with their names on little pills, a dashboard of widgets, and a big
+   player whose background takes the album art's colours. Corners follow iOS: 26 px dock, 14.5 px icons, 22-26 px cards.
+   ===================================================================================================================== */
+html.drive body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;letter-spacing:-.15px}
+html.drive #stage{background:#d9d0c5}
+html.drive #rotate{background:#1c1c1e;color:#fff}
+html.drive #rotate span{color:#98989d}
+#ui.drv{top:0;right:0;bottom:0;left:0;display:block;padding:0;background:radial-gradient(80% 90% at 15% 10%,#f4ede2,rgba(244,237,226,0) 70%),linear-gradient(135deg,#e6dccf 0%,#b9afa6 45%,#7c7a86 75%,#8f9ab0 100%)}
+.dglass{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+
+/* ---- the dock ---- */
+.dock{position:absolute;left:var(--dkl,6px);top:var(--dkt,6px);bottom:var(--dkb,6px);width:62px;z-index:2;border-radius:var(--dkr,26px);display:flex;flex-direction:column;align-items:center;padding:13px 0 9px;color:#000}
+#ui.drv.noglass .dock{background:rgba(255,255,255,.42);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+#ui.drv.dxp .dock{color:#fff}
+#ui.drv.dxp.noglass .dock{background:rgba(20,20,24,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.3)}
+.dst{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dst b{font-size:15px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.ddt{margin-top:-3px;font-size:11px;font-weight:600;opacity:.55;white-space:nowrap}
+/* only when something needs a look: the laptop is offline, or its battery is low */
+.dal{display:none;align-items:center;gap:2px;height:17px;margin-top:1px;padding:0 5px;border-radius:9px;background:#ff3b30;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
+.dal.on{display:flex}
+.dal svg{width:12px;height:7px}
+.dapps{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
+.dapps.tight{gap:6px;margin-top:9px}
+.dap{position:relative;width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 3px rgba(0,0,0,.25);transition:transform .46s cubic-bezier(.34,1.56,.64,1)}
+.dap:active,.dhm:active{transform:scale(.86);transition:transform .12s ease-out}
+.dap .ic{width:22px;height:22px}
+.dap img{pointer-events:none}
+/* pinned keys and open apps: the key's own icon, smaller; a dot beside the ones open on the laptop */
+.dki{background:none;box-shadow:none}
+.dap .dic{width:40px;height:40px;border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.22)}
+.dap .dic .ic{width:22px;height:22px}
+.dap .dic .ai{width:28px;height:28px}
+.dap .dic .em{font-size:18px;font-weight:700}
+.drun{position:absolute;left:-8px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:currentColor;opacity:.5}
+.ddiv{flex:none;width:26px;height:2px;margin:-3px 0;border-radius:1px;background:currentColor;opacity:.16}
+.dnp{background:linear-gradient(#fd5b72,#f22a48)}
+.dnp.img{background:#2a2a2e}
+.dnp img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.dnp.on:after{content:"";position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+#ui.drv.dxp .dnp{box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+/* Claude in the dock is Spark itself, no tile */
+.dcl{width:54px;height:54px;margin:-7px 0;background:none;box-shadow:none}
+.dcl .spk{width:54px;height:54px}
+.dcl.dadd .spk{opacity:.45}
+.dsp{flex:1}
+
+/* ---- Spark: Claude's character ---- */
+.spk{display:block;overflow:visible}
+.spk .spark{transform-box:fill-box;transform-origin:center}
+.spk.work .eyes{animation:spklook 2.6s ease-in-out infinite}
+.spk.work .spark{animation:spkspin 3.2s linear infinite}
+.spk.wait .bodyg{animation:spkhop 1.1s cubic-bezier(.3,.7,.3,1) infinite}
+.spk.wait .badge{animation:spkpop 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.spk.done .spark{animation:spktw 2.2s ease-in-out infinite}
+.spk.idle .zz{fill:currentColor;opacity:.55}
+.spk.idle .z1{animation:spkz 3s ease-in-out infinite}
+.spk.idle .z2{animation:spkz 3s 1.5s ease-in-out infinite}
+.spk.idle .bodyg{animation:spkbreathe 4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes spklook{0%,35%,100%{transform:translateX(0)}45%,62%{transform:translateX(4.5px)}72%,88%{transform:translateX(-4.5px)}}
+@keyframes spkspin{to{transform:rotate(360deg)}}
+@keyframes spkhop{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-7px)}40%{transform:translateY(0)}}
+@keyframes spkpop{0%,100%{transform:scale(1)}20%{transform:scale(1.18)}}
+@keyframes spktw{0%,100%{transform:scale(1) rotate(0deg);opacity:1}50%{transform:scale(.7) rotate(45deg);opacity:.7}}
+@keyframes spkz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+@keyframes spkbreathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.965)}}
+
+/* ---- editing the dock (hold it): items jiggle, − takes one off, + on a key pins it ---- */
+.dock{touch-action:none}
+.dbx{position:absolute;top:-6px;left:-6px;z-index:1;width:20px;height:20px;border-radius:50%;background:#8e8e93;color:#fff;font:700 15px/20px -apple-system,BlinkMacSystemFont,sans-serif;font-style:normal;text-align:center;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);animation:dbxin .25s cubic-bezier(.34,1.56,.64,1)}
+.dbx:before{content:"";position:absolute;top:-10px;right:-10px;bottom:-10px;left:-10px}
+.dbx.add{background:#0a84ff}
+.dbx.in{background:#34c759;font-size:12px}
+.dcl .dbx{top:0;left:0}
+@keyframes dbxin{from{transform:scale(0)}}
+#ui.dedit .dock .dap:not(.dnp),#ui.dedit .grid .t.dk:not(.lt) .dic{animation:jig .3s ease-in-out infinite alternate}
+#ui.dedit .dock .dap:nth-child(even),#ui.dedit .grid .t.dk:nth-child(even) .dic{animation-delay:-.15s}
+@keyframes jig{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+#ui.dedit .grid .dic{overflow:visible}
+#ui.dedit .grid .t.lt{opacity:.4}
+#ui.dedit .isl{display:none}
+#ui.dedit .dh .gridwrap{top:58px}
+.dedb{position:absolute;top:8px;left:50%;z-index:4;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:40px;padding:0 5px 0 16px;border-radius:20px;white-space:nowrap;
+  background:rgba(28,28,30,.88);color:#fff;font-size:13px;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.25);animation:islin .3s cubic-bezier(.3,.7,.3,1)}
+.dedb[hidden]{display:none}
+.dedt{color:rgba(255,255,255,.62);font-weight:500}
+.dtg{display:flex;align-items:center;gap:8px;height:30px;color:#fff;font-weight:600}
+.dtg i{position:relative;width:38px;height:23px;border-radius:12px;background:rgba(120,120,128,.5);transition:background .2s}
+.dtg i:after{content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,.7,.3,1)}
+.dtg.on i{background:#34c759}
+.dtg.on i:after{transform:translateX(15px)}
+.dseg{display:flex;gap:2px;padding:2px;border-radius:9px;background:rgba(120,120,128,.32);transition:opacity .2s}
+.dseg.off{opacity:.35;pointer-events:none}
+.dseg button{width:28px;height:24px;border-radius:7px;color:#fff;font-weight:600;font-size:13px}
+.dseg button.on{background:rgba(255,255,255,.9);color:#1c1c1e}
+.ddone{height:30px;padding:0 15px;border-radius:15px;background:#0a84ff;color:#fff;font-weight:600}
+.dhm{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .46s cubic-bezier(.34,1.56,.64,1)}
+.dhm .ic{width:21px;height:21px}
+
+/* ---- main area and the status pill (only when there's news: a toast, a call, offline) ---- */
+.dmain{position:absolute;left:var(--dml,74px);top:var(--dmt,0px);right:var(--dmr,0px);bottom:var(--dmb,0px)}
+#ui.drv .dmain{transition:opacity .3s}
+#ui.drv.dxp .dmain{opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
+.dview{position:absolute;top:0;right:0;bottom:0;left:0}
+html.drive .isl{position:absolute;top:8px;left:50%;z-index:3;transform:translateX(-50%);min-width:0!important;max-width:80%;height:32px;padding:0 14px 0 12px;border-radius:16px;
+  background:rgba(28,28,30,.88);color:#fff;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.25);animation:islin .3s cubic-bezier(.3,.7,.3,1)}
+html.drive .isl.quiet{display:none}
+html.drive .it small{color:rgba(255,255,255,.6);font-weight:500}
+@keyframes islin{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.94)}}
+
+/* ---- home: icons with their names on pills, page dots ---- */
+html.drive .gridwrap{position:absolute;left:0;right:8px;top:10px;bottom:22px;margin:0;padding:0}
+html.drive .grid{gap:0;padding:0}
+html.drive .t{background:none!important;box-shadow:none!important;border-radius:0;color:#1c1c1e;gap:6px;transition:transform .46s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+html.drive .t.pr{transform:scale(.88)!important;box-shadow:none!important;transition:transform .12s ease-out}
+html.drive .t.off,html.drive .t.dis{opacity:.45}
+.dic{position:relative;width:60px;height:60px;flex:none;border-radius:14.5px;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.08),0 2px 7px rgba(0,0,0,.22)}
+.dic .ic{width:30px;height:30px}
+html.drive .t .ai{width:42px;height:42px;filter:none}
+html.drive .t .em{font-size:26px;font-weight:700}
+.g-app,.g-wh{background:linear-gradient(#fff,#e8e8ed);color:#1c1c1e}
+.g-gr{background:linear-gradient(#a7a7ae,#66666c)}
+.g-or{background:linear-gradient(#ffb340,#f57c00)}
+.g-in{background:linear-gradient(#615ef2,#2c2a8c)}
+.g-pu{background:linear-gradient(#c17bff,#8a3ffc)}
+.g-bl{background:linear-gradient(#5ac8fa,#0a7aff)}
+.g-pk{background:linear-gradient(#ff6b8b,#ff2d55)}
+.g-rd{background:linear-gradient(#ff6961,#e5281d)}
+.g-gn{background:linear-gradient(#5ee07f,#28b04d)}
+.g-yl{background:linear-gradient(#ffd84d,#ffaa00)}
+.g-te{background:linear-gradient(#5fd6d0,#139ba1)}
+.g-dk{background:linear-gradient(#4a4a50,#1c1c1f)}
+html.drive .t .lbl{display:flex;align-items:center;gap:4px;max-width:100%;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.74);
+  font-size:11px;font-weight:500;line-height:1.3;color:#1c1c1e;white-space:nowrap;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+html.drive .t .lbl>span{overflow:hidden;text-overflow:ellipsis}
+.lbl .run{width:5px;height:5px;border-radius:50%;flex:none;background:#1fa64a}
+/* live tiles as little dark widgets, with a ring for shares (CPU, RAM, battery, disk) */
+html.drive .t.lt{align-items:center;justify-content:center;gap:6px;padding:0;text-align:center}
+.dstt{flex-direction:column;background:linear-gradient(#2e2e33,#17171a);line-height:1.05}
+.dstt b{position:relative;font-size:14px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.dstt.rg b{font-size:12.5px}
+.dstt small{position:relative;margin-top:1px;font-size:8.5px;font-weight:600;color:rgba(255,255,255,.62);white-space:nowrap}
+.dstt .ring{position:absolute;top:4px;left:4px;width:52px;height:52px}
+.ring circle{fill:none;stroke:rgba(255,255,255,.14);stroke-width:4.5}
+.ring .rv{stroke:#30d158;stroke-linecap:round;transition:stroke-dasharray .6s}
+html.drive .lt.warn .ring .rv{stroke:#ff9f0a}
+html.drive .lt.hot .ring .rv{stroke:#ff453a}
+html.drive .lt.hot .dstt b{color:#ff6961}
+/* page dots */
+html.drive .tabs.dots{position:absolute;left:0;right:8px;bottom:2px;display:flex;justify-content:center;gap:0;margin:0;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+html.drive .dots button{width:20px;height:20px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;background:none!important;box-shadow:none!important;transform:none!important}
+html.drive .dots button:before,html.drive .dots button:after{display:none}
+.dots button i{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.22);transition:background .2s}
+.dind{position:absolute;bottom:6.5px;width:7px;height:7px;border-radius:4px;background:rgba(0,0,0,.68);pointer-events:none}
+/* numpad: soft calculator keys */
+/* numpad: flat calculator keys, like Apple's Calculator: white digits, grey operators, an orange Enter, no shadows */
+html.drive .grid.np{gap:10px 12px;padding:4px 6px 2px}
+html.drive .grid.np .t{background:#fff!important;border-radius:34px;font-size:27px;font-weight:500;letter-spacing:0;color:#1c1c1e;box-shadow:none!important;transition:transform .46s cubic-bezier(.34,1.56,.64,1),filter .2s}
+html.drive .grid.np .t.nr1,html.drive .grid.np .t[data-vk="+"]{background:#d4d4d8!important}
+html.drive .grid.np .t.cap-orange{background:#ff9f0a!important;color:#fff!important;font-size:20px;font-weight:600}
+html.drive .grid.np .t.pr{transform:scale(.94)!important;filter:brightness(.86);transition:transform .12s ease-out,filter .05s}
+
+/* ---- dashboard: song, Claude, up next ---- */
+.dd{position:absolute;left:0;right:10px;top:10px;bottom:10px;display:flex;gap:10px}
+html.drive .mus{position:relative;flex:1.15 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;border-radius:26px;padding:16px 18px 14px;color:#fff;background:#151518;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.25);overflow:hidden;transition:background .6s}
+html.drive .mtop{display:flex;gap:14px;align-items:center}
+/* the song card: the cover in the middle as big as the card allows, everything centred under it */
+.msrc{position:absolute;left:14px;top:14px;z-index:1;display:flex;align-items:center;gap:6px;height:24px;padding:0 9px 0 5px;border-radius:12px;background:rgba(255,255,255,.14)}
+.msrc .sico{display:block;width:15px;height:15px;object-fit:contain;opacity:.5;filter:grayscale(.6);transition:opacity .3s,filter .3s}
+.msrc .sico.on{opacity:1;filter:none}
+.msrc .eq{height:11px;margin:0}
+.mhero{flex:1 1 0;min-height:70px;display:flex;justify-content:center;cursor:pointer}
+#ui.drv .mus .mhero .art{width:auto;height:100%;aspect-ratio:1/1;max-height:220px;border-radius:15px;box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.mtx{margin-top:12px;text-align:center;cursor:pointer;min-width:0}
+html.drive .mus .mt{font-size:19px;font-weight:600;letter-spacing:-.35px}
+html.drive .mus .ma{margin-top:2px;font-size:14.5px;color:rgba(255,255,255,.75)}
+/* a title that doesn't fit scrolls round (marqueeLoop): it starts at the left, and the edges fade */
+.mt.mql,.ma.mql{text-align:left;text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 18px),transparent)}
+.mql>span{display:inline-block;padding-left:8px;will-change:transform}
+.mql>span i{font-style:normal;padding-right:44px}
+.mpr{display:flex;align-items:center;gap:10px;margin-top:12px}
+.mpr .scrub{flex:1;min-width:0;padding:10px 0!important;margin:-10px 0!important}
+.mpr .ppos,.mpr .prem{flex:none;min-width:32px;font-size:11px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.mpr .prem{text-align:right}
+html.drive .mus .mctl{margin-top:6px;gap:40px}
+html.drive .mus .mvol{margin-top:8px}
+html.drive .mus.idle .mpr{visibility:hidden}
+html.drive .art{width:96px;height:96px;border-radius:12px;background:rgba(255,255,255,.1);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+html.drive .art.off{color:rgba(255,255,255,.5)}
+html.drive .mside{padding-top:0}
+html.drive .mt{margin-top:0;font-size:17px;font-weight:600;letter-spacing:-.3px}
+html.drive .ma{margin-top:2px;font-size:13.5px;color:rgba(255,255,255,.78)}
+.mal{margin-top:1px;font-size:12px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.drive .mus .src{margin-top:8px;font-size:11px;font-weight:600;color:rgba(255,255,255,.7)}
+html.drive .eq i{background:rgba(255,255,255,.85)}
+html.drive .mus .scrub{margin:0;padding:0}
+html.drive .track{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:visible}
+html.drive .track i.pbar{border-radius:3px;background:rgba(255,255,255,.92)}
+html.drive .knob{display:block;position:absolute;top:50%;width:24px;height:13px;margin:-6.5px 0 0 -12px;border-radius:7px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transition:transform .15s}
+html.drive .scrub.drag .knob{transform:scale(1.2)}
+html.drive .scrub:not(.live) .knob{display:none}
+html.drive .times{margin-top:6px;font-size:11px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+html.drive .mctl{display:flex;justify-content:center;gap:30px;margin:0}
+html.drive .mctl button{flex:0 0 54px;height:54px;border-radius:50%;color:#fff;background:none!important;box-shadow:none!important;transition:transform .46s cubic-bezier(.34,1.56,.64,1),background .25s}
+html.drive .mctl .ic{width:30px;height:30px}
+html.drive .mctl .pp{color:#fff!important}
+html.drive .mctl .pp .ic{width:36px;height:36px}
+html.drive .mctl button.pr{transform:scale(.86)!important;background:rgba(255,255,255,.16)!important;transition:transform .12s ease-out,background .1s}
+html.drive .mctl button:disabled{opacity:.35}
+html.drive .mvol{gap:10px;margin:0;color:rgba(255,255,255,.7)}
+html.drive .mvol .ic{width:15px;height:15px}
+html.drive .fader{height:26px}
+html.drive .slot{left:0;right:0;top:10px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);box-shadow:none}
+html.drive .slot i{background:rgba(255,255,255,.92);opacity:1}
+html.drive .cap{display:none}
+.dcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+html.drive .cl{flex:0 0 auto;height:52%;min-height:0;flex-direction:row;align-items:center;gap:13px;padding:14px 15px 14px 14px;border-radius:26px;background:rgba(22,22,26,.82);color:#fff;font-family:inherit}
+html.drive .cl,html.drive .cl.st-working,html.drive .cl.st-waiting,html.drive .dq{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 10px 26px rgba(0,0,0,.22)}
+.rgw{position:relative;flex:none;width:100px;height:100px;max-height:100%}
+.widescr .rgw,.tallscr .rgw{width:124px;height:124px}
+.rings{display:block;width:100%;height:100%}
+.rings circle{fill:none;stroke-width:13}
+.rings .rv{stroke-linecap:round;transition:stroke-dasharray .6s}
+.rings .rt.r5{stroke:rgba(255,159,10,.2)}.rings .rv.r5{stroke:#ff9f0a}
+.rings .rt.rw{stroke:rgba(255,214,10,.18)}.rings .rv.rw{stroke:#ffd60a}
+.rings .rv.hot{stroke:#ff453a}
+/* Spark in the middle of the rings */
+.clm{position:absolute;left:24%;top:23%;width:52%;height:52%;color:#fff}
+.clm .spk{width:100%;height:100%}
+.clx{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.clp{align-self:flex-start;display:flex;align-items:center;gap:5px;max-width:100%;height:25px;padding:0 10px;border-radius:13px;font-size:12.5px;overflow:hidden;font-weight:700;white-space:nowrap;
+  background:rgba(255,255,255,.12);color:rgba(255,255,255,.78)}
+.clp i{width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.clp .tm{font-weight:500;opacity:.85;font-variant-numeric:tabular-nums}
+.clp .tm:empty{display:none}
+.cl.st-working .clp{background:rgba(255,159,10,.2);color:#ffb340}
+.cl.st-working .clp i{box-shadow:0 0 8px #ff9f0a;animation:clpulse 1.6s ease-in-out infinite}
+.cl.st-waiting .clp{background:rgba(255,214,10,.2);color:#ffd60a}
+.cl.st-done .clp{background:rgba(48,209,88,.2);color:#30d158}
+@keyframes clpulse{50%{opacity:.3}}
+html.drive .cl-s{font-size:12.5px;line-height:1.25;color:rgba(255,255,255,.72);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.drive .cl-s.hint{color:#ffb59e}
+.clr{display:block;height:.5px;background:rgba(255,255,255,.14)}
+.leg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;row-gap:5px;align-items:center;font-size:12px;white-space:nowrap;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+.leg i{width:8px;height:8px;border-radius:50%}
+.leg i.r5{background:#ff9f0a}.leg i.rw{background:#ffd60a}
+.leg b{color:#fff;font-weight:600}
+.leg em{display:none;font-style:normal;font-size:11px;color:rgba(255,255,255,.45)}
+.widescr .leg,.tallscr .leg{grid-template-columns:auto minmax(0,1fr) auto}
+.widescr .leg em,.tallscr .leg em{display:block}
+.dq{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:26px;background:rgba(22,22,26,.82);color:#fff;overflow:hidden}
+.dq h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:700;letter-spacing:-.2px}
+.dq h3 span{font-size:11px;font-weight:500;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dq .qi{gap:10px;padding:3px 0;border:0;border-radius:10px}
+.dq .qi img,.dq .qph{width:36px;height:36px;border-radius:8px}
+.dq .qi b{font-size:13px;font-weight:600}
+.dq .qi span{margin-top:1px;font-size:11px}
+.dq .qi em{font-size:11px}
+.dpt{margin-top:auto;font-size:34px;font-weight:700;letter-spacing:-1.2px;line-height:1;font-variant-numeric:tabular-nums}
+.dpd{margin-top:3px;font-size:12px;color:rgba(255,255,255,.6)}
+.dpb{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px;color:rgba(255,255,255,.7)}
+.dpb .lb{display:block;flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.dpb .lb i{display:block;height:100%;border-radius:3px;background:#30d158}
+#ui.nocl .dpt{font-size:68px;font-weight:600;letter-spacing:-3px}
+#ui.nocl .dpd{margin-top:8px;font-size:15px}
+#ui.nocl .dpb{margin-top:auto;font-size:12px}
+#ui.drv.nocl .dq h3{font-size:15px}
+
+/* ---- the big player: beside the dock, on the album art's colours ---- */
+html.drive .xp.dpx{left:var(--dml,74px);top:var(--dmt,0px);right:var(--dmr,0px);bottom:var(--dmb,0px);background:none;color:#fff}
+.dpw{position:absolute;top:10px;right:14px;bottom:12px;left:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:42px minmax(0,1fr) auto auto;
+  grid-template-areas:"top top" "info art" "sc sc" "bar bar";column-gap:24px;row-gap:10px}
+.dtop{grid-area:top;display:flex;justify-content:space-between;align-items:center}
+.gl{color:#fff;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.32),0 4px 14px rgba(0,0,0,.18)}
+.dbk{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .46s cubic-bezier(.34,1.56,.64,1)}
+.dbk:active{transform:scale(.88);transition:transform .12s ease-out}
+.dbk .ic{width:19px;height:19px}
+.dcap{height:42px;border-radius:21px;display:flex;align-items:center;padding:0 3px}
+.dcap button{width:48px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#fff;transition:background .2s}
+.dcap button.on{background:rgba(255,255,255,.24)}
+.dcap .ic{width:22px;height:22px}
+.dinfo{grid-area:info;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+html.drive .dpx .xt{display:block;max-width:100%;font-size:24px;font-weight:600;letter-spacing:-.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.drive .dpx .xa{max-width:100%;margin-top:2px;font-size:17px;color:rgba(255,255,255,.9)}
+html.drive .dpx .xal{display:block;max-width:100%;margin-top:1px;font-size:15px;color:rgba(255,255,255,.55)}
+.dpx .xt.mq,.dpx .xa.mq{text-overflow:clip}
+.dtr{display:flex;align-items:center;gap:38px;margin-top:22px}
+.dtr button{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .46s cubic-bezier(.34,1.56,.64,1),background .25s}
+.dtr .ic{width:42px;height:42px}
+.dtr .pp .ic{width:46px;height:46px}
+.dtr button.pr{transform:scale(.86);background:rgba(255,255,255,.16);transition:transform .12s ease-out,background .1s}
+.dtr button:disabled{opacity:.35}
+html.drive .dpx .xart{grid-area:art;align-self:center;width:200px;height:200px;border-radius:12px;background:rgba(255,255,255,.08);box-shadow:0 18px 40px rgba(0,0,0,.5);transition:opacity .25s,transform .3s cubic-bezier(.2,.8,.2,1)}
+html.drive .dpx.qon .xart{opacity:0;transform:scale(.94)}
+.tallscr html.drive .dpx .xart,html.drive .tallscr .dpx .xart{width:290px;height:290px}
+html.drive .dpx .xsc{grid-area:sc}
+html.drive .dpx .scrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;margin:0;padding:6px 0}
+html.drive .dpx .times{display:contents}
+html.drive .dpx .ppos,html.drive .dpx .prem{grid-row:1;font-size:15px;font-weight:500;color:rgba(255,255,255,.92)}
+html.drive .dpx .ppos{grid-column:1;min-width:38px}
+html.drive .dpx .prem{grid-column:3;min-width:44px;text-align:right}
+html.drive .dpx .xsc .track{grid-column:2;grid-row:1;height:7px;border-radius:4px;background:rgba(255,255,255,.28)}
+html.drive .dpx .knob{width:36px;height:17px;margin:-8.5px 0 0 -18px;border-radius:9px}
+.dbar{grid-area:bar;display:flex;justify-content:center;align-items:center;gap:14px;height:40px}
+.dbar button{position:relative;width:66px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.3);transition:background .25s,color .25s,transform .46s cubic-bezier(.34,1.56,.64,1)}
+.dbar button:active{transform:scale(.9);transition:transform .12s ease-out}
+.dbar button.on{background:rgba(255,255,255,.92);box-shadow:0 4px 12px rgba(0,0,0,.18);color:#1c1c1e}
+.dbar button:disabled{opacity:.35}
+.dbar .ic{width:22px;height:22px}
+.dbar .dstar.on .ic{fill:currentColor}
+.dbar em{display:none;position:absolute;top:6px;right:16px;font-style:normal;font-size:9px;font-weight:800}
+.dbar .one em{display:block}
+.dbar .src{font-size:13px;font-weight:600;color:rgba(255,255,255,.75)}
+/* volume pop-up and the Up next panel, both glass, from the top-right capsule */
+.dvpop{position:absolute;top:58px;right:14px;z-index:3;width:250px;height:48px;padding:0 16px;border-radius:24px;display:flex;align-items:center;gap:10px;background:rgba(30,30,34,.78);
+  opacity:0;transform:translateY(-8px) scale(.7);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .4s cubic-bezier(.34,1.25,.64,1)}
+.xp.von .dvpop{opacity:1;transform:none;pointer-events:auto}
+.dvpop .ic{width:16px;height:16px;flex:none}
+.dvpop .fader{flex:1}
+html.drive .dqp{position:absolute;top:58px;right:14px;bottom:92px;z-index:3;width:262px;padding:10px 0 4px;border-radius:24px;background:rgba(26,26,30,.96);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 16px 40px rgba(0,0,0,.45);transform-origin:top right;transform:translateY(-10px) scale(.6);opacity:0;pointer-events:none;
+  transition:transform .42s cubic-bezier(.34,1.25,.64,1),opacity .2s}
+html.drive .xp.qon .dqp{transform:none;opacity:1;pointer-events:auto}
+html.drive .dqp .qi{gap:10px;padding:7px 14px}
+html.drive .dqp .qi img,html.drive .dqp .qph{width:40px;height:40px;border-radius:8px}
+html.drive .dqp .qi b{font-size:14px;font-weight:600}
+html.drive .dqp .qi span{font-size:12px}
+html.drive .dqp .qn{display:none}
+html.drive .dqp h3{font-size:15px;font-weight:700;padding:0 14px 6px}
+html.drive .tallscr .dqp,.tallscr html.drive .dqp{width:340px}
+
+/* ---- the keyboard sheet, iOS style ---- */
+html.drive .ov{background:rgba(0,0,0,.35)}
+html.drive .sheet{border-radius:22px;background:rgba(242,242,247,.97);box-shadow:0 20px 50px rgba(0,0,0,.35);animation:tpin .42s cubic-bezier(.34,1.3,.64,1)}
+html.drive #txt{border-radius:14px;background:#fff;color:#000;font:16px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);caret-color:#007aff}
+html.drive #txt::placeholder{color:#8e8e93}
+html.drive .sacts button{border-radius:14px;background:#e5e5ea!important;box-shadow:none!important;color:#007aff;font-weight:600}
+html.drive .sacts .cap-orange{background:#007aff!important;color:#fff!important}
+html.drive .sacts button.pr{transform:scale(.95)!important}
+
+/* ---- rest screen: a lock-screen clock ---- */
+.rest.drv{background:radial-gradient(120% 90% at 50% 0%,#2b2721,#0a0a0b 70%)}
+.rest.drv .rin{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 30px;text-align:center}
+.rest.drv .rdate{font-size:19px;font-weight:600;color:rgba(255,255,255,.85);letter-spacing:-.2px}
+.rest.drv .rbig{margin-top:2px;font:700 150px/1 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-5px;color:rgba(255,255,255,.95);font-variant-numeric:tabular-nums}
+.rest.drv .rwhy{min-height:18px;margin-top:6px;justify-content:center;color:rgba(255,255,255,.6)}
+.rest.drv .rbot{position:absolute;left:24px;right:24px;bottom:18px}
+.rest.drv .rnp{padding:7px 14px 7px 7px;border-radius:18px;background:rgba(255,255,255,.12);text-align:left}
+.rest.drv .rnp img{border-radius:9px}
+.rest.drv .rnp b{color:#fff}
+.rest.drv .rnp span{color:rgba(255,255,255,.6)}
+.rest.drv .rcl{background:rgba(255,255,255,.12)}
+/* ---- motion: home and dashboard swap; the big player's parts fade up after the cover (and away before it) ---- */
+.dview{transform-origin:50% 45%}
+/* One view at a time: the old one is gone (.16s) before the new one starts, so the two never show through each other. */
+.dview.vout{pointer-events:none;animation:vout .16s ease-in both}
+@keyframes vout{to{opacity:0;transform:scale(.94)}}
+.dh.vin{animation:hin .42s .14s cubic-bezier(.3,.7,.2,1) both}
+@keyframes hin{from{opacity:0;transform:scale(1.07)}}
+.dd.vin .mus,.dd.vin .dcol>*{animation:rise .46s .14s cubic-bezier(.3,.7,.2,1) both}
+.dd.vin .dcol>:first-child{animation-delay:.2s}
+.dd.vin .dcol>:nth-child(2){animation-delay:.26s}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97)}}
+.dpx .dtop,.dpx .dinfo,.dpx .xsc,.dpx .dbar{transition:opacity .3s .14s,transform .5s .14s cubic-bezier(.3,.7,.2,1)}
+.dpx.enter .dtop,.dpx.enter .dinfo,.dpx.enter .xsc,.dpx.enter .dbar{opacity:0;transform:translateY(14px);transition:none}
+.dpx.leave .dtop,.dpx.leave .dinfo,.dpx.leave .xsc,.dpx.leave .dbar,.dpx.leave .dqp,.dpx.leave .dvpop{opacity:0;transform:translateY(8px);transition:opacity .15s,transform .2s}
+.dpx.leave{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.spk *,.dbx,#ui.dedit .dap,#ui.dedit .dic,.dedb,.tps,html.drive .isl,html.drive .sheet,.clp i,.dview.vin,.dview.vin *,.dview.vout{animation:none!important}}
+html.drive .mus.idle .eq,html.drive .mus.idle .src>i{display:none}
+/* =====================================================================================================================
+   Drive Dark: Drive at night. The shader paints a graphite wallpaper and dark glass; the CSS turns the dock, the icon
+   names, the dots, white icon tiles, the numpad and the typing sheet dark. The cards and the player are dark already.
+   ===================================================================================================================== */
+html.ddark #stage{background:#0e0f13}
+html.ddark #ui.drv{background:radial-gradient(80% 90% at 15% 10%,#45403f,rgba(69,64,63,0) 70%),linear-gradient(135deg,#2a2930 0%,#18181d 45%,#0c0d12 75%,#141b2c 100%)}
+html.ddark .dock{color:#fff}
+html.ddark #ui.drv.noglass .dock{background:rgba(28,28,32,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.2),0 4px 14px rgba(0,0,0,.4)}
+html.ddark .dnp.on:after{box-shadow:0 0 0 2px rgba(20,20,24,.9)}
+html.ddark .t{color:#f2f2f7}
+html.ddark .t .lbl{background:rgba(30,30,34,.72);color:#f2f2f7;box-shadow:0 0 0 .5px rgba(255,255,255,.08)}
+html.ddark .lbl .run{background:#30d158}
+html.ddark .g-app,html.ddark .g-wh{background:linear-gradient(#3a3a3f,#222226);color:#fff}
+html.ddark .dic{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.2),0 2px 8px rgba(0,0,0,.45)}
+html.ddark .dots button i{background:rgba(255,255,255,.26)}
+html.ddark .dind{background:rgba(255,255,255,.88)}
+html.ddark .grid.np .t{background:#333336!important;color:#fff}
+html.ddark .grid.np .t.nr1,html.ddark .grid.np .t[data-vk="+"]{background:#a5a5a5!important;color:#1c1c1e}
+html.ddark .grid.np .t.pr{filter:brightness(1.3)}
+html.ddark .grid.np .t.cap-orange.pr{filter:brightness(1.15)}
+html.ddark .isl{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),0 8px 22px rgba(0,0,0,.4)}
+html.ddark .ov{background:rgba(0,0,0,.5)}
+html.ddark .sheet{background:rgba(28,28,30,.97);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 20px 50px rgba(0,0,0,.5)}
+html.ddark #txt{background:#2c2c2e;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);caret-color:#0a84ff}
+html.ddark .sacts button{background:#3a3a3c!important;color:#0a84ff}
+html.ddark .sacts .cap-orange{background:#0a84ff!important;color:#fff!important}
+/* the theme picker's preview */
+.pv-drive-dark{padding:4px;background:radial-gradient(80% 90% at 15% 10%,#45403f,rgba(69,64,63,0) 70%),linear-gradient(135deg,#2a2930 0%,#18181d 45%,#0c0d12 75%,#141b2c 100%)}
+.pv-drive-dark .pdk{background:rgba(40,40,46,.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.25),0 2px 5px rgba(0,0,0,.3)}
+.pv-drive-dark .pgd{padding:9px 8px 9px 6px;gap:8px 10px}
+.pv-drive-dark .pgd i{border-radius:5px;background:#3a3a3f;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.pv-drive-dark .pgd i:nth-child(7){background:#8a8a90}.pv-drive-dark .pgd i:nth-child(8){background:#2f9bff}.pv-drive-dark .pgd i:nth-child(9){background:#8a3ffc}
+.pv-drive-dark .pgd i:nth-child(10){background:#2e2b8f}.pv-drive-dark .pgd i:nth-child(11){background:#ff9500}.pv-drive-dark .pgd i:nth-child(12){background:#ff2d55}
+html.ddark .cl,html.ddark .dq{background:rgba(38,38,44,.8)}

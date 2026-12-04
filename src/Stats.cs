@@ -16,6 +16,11 @@ sealed class Stats
     long _rx, _tx;
     DateTime _netAt;
 
+    /// <summary>The laptop's battery, or null on a desktop (no battery) or when Windows doesn't know.</summary>
+    public static (int Pct, bool Charging)? Battery() =>
+        GetSystemPowerStatus(out var ps) && ps.BatteryLifePercent <= 100 && (ps.BatteryFlag & 128) == 0
+            ? (ps.BatteryLifePercent, ps.ACLineStatus == 1) : null;
+
     /// <summary>Takes a sample and writes it as the "stats" message.</summary>
     public void Write(Utf8JsonWriter j)
     {

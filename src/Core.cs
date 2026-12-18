@@ -17,7 +17,7 @@ static class Paths
     public static string DefaultDeck => Path.Combine(AppDir, "deck.default.json");
     public static string Settings => Path.Combine(Data, "settings.json");
     public static string IconCache => Path.Combine(Data, "icons");
-    public static string CoverCache => Path.Combine(Data, "covers");
+    public static string CoverCache => Path.Combine(Data, "spotify-covers");
     public static string Web => Path.Combine(AppDir, "web");
     public static string Log => Path.Combine(Data, "capdeck.log");
 

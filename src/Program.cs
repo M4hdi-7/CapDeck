@@ -28,7 +28,8 @@ static class Program
         store.Error += msg => startupError ??= msg;
         store.Load();
 
-        var media = new Media { CoverLookupEnabled = () => store.Current.CoverLookup };
+        var media = new Media { SpotifyCoversEnabled = () => store.Current.SpotifyCovers };
+        _ = Task.Run(SpotifyCovers.RemoveOldCache); // 1.5.1: covers come only from Spotify now
         Spotify.ClientId = () => store.Current.SpotifyClientId;
         Spotify.Init(settings.Port);
         ClaudeSetup.Port = settings.Port;

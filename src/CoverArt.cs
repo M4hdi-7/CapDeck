@@ -4,7 +4,7 @@ using Windows.Storage.Streams;
 namespace CapDeck;
 
 /// <summary>
-/// Spotify hands Windows a 300x300 thumbnail with black bars around the real cover.
+/// Spotify hands Windows a 300x300 thumbnail with black bars around the real cover (or a frame of the video, while a music video plays).
 /// This trims uniform black borders, crops to a centred square and re-encodes it as a JPEG of at most 1200 x 1200.
 /// </summary>
 static class CoverArt
@@ -14,16 +14,25 @@ static class CoverArt
     const int DarkLevel = 20;        // a pixel this dark (every channel) counts as border
     const double DarkShare = 0.97;   // a row or column this dark counts as border
     const double MaxTrim = 0.25;     // never trim more than a quarter from a side
+    const double VideoShape = 1.3;   // wider than this (after trimming bars) is a frame of a video, not a cover
 
     /// <param name="trimBorders">False for covers from a real album source, which never come with padding bars.</param>
-    public static async Task<byte[]?> Clean(byte[] input, bool trimBorders = true)
+    public static async Task<byte[]?> Clean(byte[] input, bool trimBorders = true) => (await Process(input, trimBorders)).Data;
+
+    /// <summary>
+    /// A player's own picture, cleaned up, and whether it looks like a frame of a music video: a wide picture, often
+    /// letterboxed into a square. A cover is square.
+    /// </summary>
+    public static Task<(byte[]? Data, bool VideoFrame)> Thumbnail(byte[] input) => Process(input, trimBorders: true);
+
+    static async Task<(byte[]? Data, bool VideoFrame)> Process(byte[] input, bool trimBorders)
     {
         try
         {
             using var src = new MemoryStream(input, writable: false).AsRandomAccessStream();
             var decoder = await BitmapDecoder.CreateAsync(src);
             int w = (int)decoder.PixelWidth, h = (int)decoder.PixelHeight;
-            if (w < 16 || h < 16) return null;
+            if (w < 16 || h < 16) return (null, false);
 
             var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, new BitmapTransform(),
                 ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
@@ -43,6 +52,7 @@ static class CoverArt
             int trimX = Math.Min(left, right), trimY = Math.Min(top, bottom);
             if (trimX > 0 || trimY > 0) Log.Write($"Cover {w}x{h}: trimmed {trimX}px from left and right, {trimY}px from top and bottom");
             int cw = w - 2 * trimX, ch = h - 2 * trimY;
+            bool video = cw >= ch * VideoShape;
 
             // Centred square.
             int side = Math.Min(cw, ch);
@@ -52,12 +62,12 @@ static class CoverArt
             for (int y = 0; y < side; y++)
                 System.Buffer.BlockCopy(px, ((y0 + y) * w + x0) * 4, square, y * side * 4, side * 4);
 
-            return await Jpeg(square, side, side, Math.Min(side, OutputSize));
+            return (await Jpeg(square, side, side, Math.Min(side, OutputSize)), video);
         }
         catch (Exception ex)
         {
             Log.Write("Cover clean-up failed, sending it as-is: " + ex.Message);
-            return null;
+            return (null, false);
         }
     }
 

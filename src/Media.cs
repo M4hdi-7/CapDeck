@@ -62,13 +62,17 @@ sealed class Media
 
     void OnSessionEvent(Session s, object e) => Kick();
 
+    // The song's details changed: a new song, or the same song switching between its music video and audio, which
+    // changes the picture. Look at the cover again (play/pause and progress events don't need that).
+    void OnMediaProperties(Session s, object e) { _artDirty = true; Kick(); }
+
     void Resubscribe()
     {
         foreach (var s in _subscribed)
         {
             try
             {
-                s.MediaPropertiesChanged -= OnSessionEvent;
+                s.MediaPropertiesChanged -= OnMediaProperties;
                 s.PlaybackInfoChanged -= OnSessionEvent;
                 s.TimelinePropertiesChanged -= OnSessionEvent;
             }
@@ -77,7 +81,7 @@ sealed class Media
         _subscribed.Clear();
         foreach (var s in _manager!.GetSessions())
         {
-            s.MediaPropertiesChanged += OnSessionEvent;
+            s.MediaPropertiesChanged += OnMediaProperties;
             s.PlaybackInfoChanged += OnSessionEvent;
             s.TimelinePropertiesChanged += OnSessionEvent;
             _subscribed.Add(s);
@@ -149,18 +153,23 @@ sealed class Media
                     info.Artist = props.Artist ?? "";
                     info.Album = props.AlbumTitle ?? "";
 
-                    // Covers are only read when the song changes (plus a few seconds of re-checks), never in game mode.
-                    // Players fire several events a minute while playing; re-reading the image each time was wasted work.
+                    // Covers are read when the song or its details change (plus a few seconds of re-checks), and at most
+                    // every 4 s otherwise, never in game mode: players fire several events a minute while playing, and
+                    // Spotify can swap the picture (music video <-> audio) without saying so. An unchanged picture isn't
+                    // decoded again, and a saved Spotify cover isn't even read.
                     var trackKey = info.Aumid + "|" + info.Title + "|" + info.Artist;
-                    bool artDue = trackKey != _artTrackKey || DateTimeOffset.Now < _artRecheckUntil || _artDirty;
+                    bool artDue = trackKey != _artTrackKey || DateTimeOffset.Now < _artRecheckUntil || _artDirty
+                        || DateTimeOffset.Now - _artCheckedAt > TimeSpan.FromSeconds(4);
                     if (!GameMode && artDue)
                     {
                     _artTrackKey = trackKey;
                     _artDirty = false;
-                    // For Spotify, prefer the real album cover from iTunes; Spotify's own image can be a video frame.
-                    bool lookUp = CoverLookupEnabled?.Invoke() == true && IsSpotifyAumid(info.Aumid) && info.Title.Length > 0 && info.Artist.Length > 0;
-                    string? key = lookUp ? CoverLookup.Key(info.Artist, info.Title) : null;
-                    var found = key != null ? CoverLookup.Cached(key) : null;
+                    _artCheckedAt = DateTimeOffset.Now;
+                    // Spotify songs: the album cover from Spotify's Web API (saved per song) beats the picture the app gives
+                    // Windows, which is a frame of the video while a music video plays.
+                    bool spotifySong = SpotifyCoversEnabled?.Invoke() == true && IsSpotifyAumid(info.Aumid) && info.Title.Length > 0 && info.Artist.Length > 0;
+                    string? key = spotifySong ? SpotifyCovers.Key(info.Artist, info.Title) : null;
+                    var found = key != null ? SpotifyCovers.Cached(key) : null;
                     if (found != null)
                     {
                         SetArt(found);
@@ -168,11 +177,11 @@ sealed class Media
                     }
                     else
                     {
-                        await LoadArt(props.Thumbnail);
-                        if (key != null && CoverLookup.ShouldLookUp(key))
+                        await LoadArt(props.Thumbnail, trackKey);
+                        if (key != null && Spotify.IsConnected && SpotifyCovers.ShouldLookUp(key))
                         {
-                            string artist = info.Artist, title = info.Title;
-                            _ = Task.Run(async () => { if (await CoverLookup.Fetch(key, artist, title)) { _artDirty = true; Kick(); } });
+                            string title = info.Title;
+                            _ = Task.Run(async () => { if (await SpotifyCovers.Fetch(key, title)) { _artDirty = true; Kick(); } });
                         }
                     }
                     }
@@ -231,7 +240,11 @@ sealed class Media
         return small;
     }
 
-    async Task LoadArt(IRandomAccessStreamReference? thumb)
+    // The last picture of the current song that was a cover, not a video frame.
+    string? _coverTrackKey;
+    byte[]? _trackCover;
+
+    async Task LoadArt(IRandomAccessStreamReference? thumb, string trackKey)
     {
         if (thumb == null) { Art = null; _artId = null; _rawArtId = null; return; }
         try
@@ -254,7 +267,16 @@ sealed class Media
             if (rawId == _rawArtId && Art != null) return;
             _rawArtId = rawId;
 
-            SetArt(await CoverArt.Clean(raw) ?? raw);
+            var (clean, videoFrame) = await CoverArt.Thumbnail(raw);
+            var art = clean ?? raw;
+            if (videoFrame && _coverTrackKey == trackKey && _trackCover != null)
+            {
+                // The song switched to its music video: keep the cover it had.
+                SetArt(_trackCover);
+                return;
+            }
+            if (!videoFrame) { _coverTrackKey = trackKey; _trackCover = art; }
+            SetArt(art);
         }
         catch (Exception ex) { Log.Write("Cover art unavailable: " + ex.Message); }
     }
@@ -274,6 +296,7 @@ sealed class Media
 
     string? _artTrackKey;
     DateTimeOffset _artRecheckUntil;
+    DateTimeOffset _artCheckedAt;
     volatile bool _artDirty;
     volatile bool _gameMode;
 
@@ -290,8 +313,8 @@ sealed class Media
         }
     }
 
-    /// <summary>Whether to look covers up online; read from deck.json each time so changes apply live.</summary>
-    public Func<bool>? CoverLookupEnabled { get; set; }
+    /// <summary>Whether Spotify songs get their covers from Spotify's Web API; read from deck.json each time so changes apply live.</summary>
+    public Func<bool>? SpotifyCoversEnabled { get; set; }
 
     static bool IsSpotifyAumid(string aumid) => aumid.Contains("spotify", StringComparison.OrdinalIgnoreCase);
 

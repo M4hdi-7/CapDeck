@@ -40,7 +40,7 @@ CapDeck turns a spare phone into a control deck for a Windows PC: app keys, a mu
 - The **fader** sets that app's own volume (labelled "Spotify", "YouTube"…), not the whole laptop's. If the app has no volume of its own it falls back to the system volume and says "System".
 - **Tap the cover or title** to open the **big player**: a large cover with its colours glowing behind it, the full title and big keys. Close it with **✕**.
 - With the Spotify connection (§6) the big player also shows **Up next** (tap a song to play it), **shuffle** and **repeat** keys either side of the transport (repeat cycles off → all → this song, shown with a small 1), and a **heart** that adds the song to Liked Songs or removes it.
-- Covers for Spotify songs are looked up on iTunes so they match the real album art. Songs that aren't on iTunes keep Spotify's own image.
+- With the Spotify connection (§6), Spotify songs get their album cover from Spotify itself, saved once per song. Without it, the cover is the picture the Spotify app gives Windows. While a song plays as a **music video**, that picture is a frame of the video: the song keeps the album cover it already had, and the cover comes back when you switch to audio.
 
 ### Claude card
 
@@ -211,7 +211,7 @@ Tray → **Edit buttons (deck.json)**. Save the file and the phone updates withi
 {
   "theme": "dark",                  // "dark", "light", "drive" or "drive-dark"
   "clickSound": true,               // key clicks and the Claude chime
-  "coverLookup": "itunes",          // "off" = never look covers up online
+  "coverLookup": "spotify",         // covers from Spotify when it's connected; "off" = only the app's own picture
   "spotifyClientId": "",            // optional, for the queue (§6)
   "gameProcesses": ["FortniteClient-Win64-Shipping"],
   "dock": { "pinned": ["claude", "codex"], "apps": true, "max": 3 },   // Drive's dock (below)
@@ -325,7 +325,7 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 | Phone looks outdated | Close CapDeck in the phone's app switcher and reopen it. |
 | Android phone can't open the link, or stopped connecting | The laptop probably got a new IP address from the router. Scan the QR code again (the old home-screen icon can be removed). A fixed address for the laptop in the router stops this. |
 | Keys don't respond, page is dim | The laptop is unreachable; it reconnects by itself within 10 s once it's back. |
-| Wrong or missing cover | With Spotify connected, covers come from Spotify; otherwise from iTunes (by artist + title) or the player's own image. |
+| Wrong or missing cover | With Spotify connected, covers come from Spotify and are saved per song; otherwise it's the player's own picture (a video frame while a music video plays). |
 | Raise hand / Leave do nothing | They only work during a Teams call, and are sent to the front-most Teams window. Make sure the call window isn't minimised. |
 | Claude card shows usage but never **Working** | Claude Code isn't reporting to CapDeck yet: tray icon → **Connect Claude Code**, then start a new Claude Code session. |
 | Claude card says **Not linked** | It fills in at the next Claude Code action or within seconds of the phone connecting. If it stays, use tray → **Connect Claude Code**. |
@@ -342,16 +342,15 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 |---|---|
 | `%APPDATA%\CapDeck\deck.json` | Your keys and settings |
 | `%APPDATA%\CapDeck\settings.json` | Pairing key and port (8787) |
-| `%APPDATA%\CapDeck\icons\`, `covers\` | Cached app icons and album covers |
+| `%APPDATA%\CapDeck\icons\`, `spotify-covers\` | Cached app icons and Spotify album covers (at most 400; delete the folder any time) |
 | `%APPDATA%\CapDeck\spotify.json` | Spotify login (only if you connect it) |
 | `%APPDATA%\CapDeck\capdeck.log` | Log |
 | `%LOCALAPPDATA%\Programs\CapDeck\` | The installed program |
 
 What leaves the laptop:
-- **iTunes Search API (Apple):** artist and song title of Spotify songs, to find covers (`"coverLookup": "off"` stops it)
 - **api.anthropic.com:** Claude Code's access token, to read your plan usage
 - Nothing for Codex: its card comes from the log files Codex writes on the laptop, which CapDeck only reads
-- **Spotify Web API:** only if you connect Spotify
+- **Spotify Web API:** only if you connect Spotify (the queue, the controls and covers)
 
 Everything else stays between the laptop and the phone on your Wi-Fi, protected by the pairing key. The Claude and pairing pages only answer the laptop itself.
 

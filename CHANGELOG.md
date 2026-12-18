@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 — 18 December 2026
+
+- **Covers come only from Spotify now.** With the Spotify connection, a Spotify song's album cover comes from Spotify itself and is saved once per song. Without it, CapDeck uses the picture the Spotify app gives Windows. CapDeck no longer looks covers up on Apple's iTunes, so nothing about your songs leaves the laptop except to Spotify. The old cover folder (`covers\`, which held iTunes covers) is removed once; Spotify's covers go in `spotify-covers\`.
+- **Music videos no longer leave their frame as the cover.** While a song plays as a music video, the Spotify app hands Windows a frame of the video. CapDeck now spots those (a wide picture rather than a square cover) and keeps the album cover the song already had; switching back to audio brings the cover back within a few seconds. A frame is never saved as a song's cover.
+- When Spotify hasn't caught up with a skip yet, or reports nothing because it was idle, the cover is asked for again a moment later (then every 20 seconds while the song plays, or every two minutes when offline) instead of not until CapDeck restarts.
+- A live or remastered version keeps its own cover instead of sharing the original's.
+
 ## 1.5.0 — 18 December 2026
 
 - **Codex panel:** a card for OpenAI's Codex next to the Claude one: Working / Needs you / Done with a timer, what Codex is doing ("Shell: npm test", "Editing files") and its plan usage (the 5-hour window and the week, or one ring for plans with a weekly limit only).

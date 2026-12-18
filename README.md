@@ -105,9 +105,8 @@ Tray icon → **Customize deck…** opens the editor in your browser (it only wo
 - The phone and the PC talk directly over your Wi-Fi, and every phone request needs the pairing key from the QR code. The connection is plain HTTP, so use CapDeck on networks you trust: it's meant to be reachable on private networks only, never on café or hotel Wi-Fi.
 - The editor, the pairing page and the Claude hooks only answer the PC itself. Requests that arrive under another site's name are refused, so web pages can't reach CapDeck through DNS rebinding.
 - The only things that leave your PC:
-  - artist and title of Spotify songs, sent to Apple's iTunes Search API for covers (you can turn this off)
   - Claude Code's access token, sent to `api.anthropic.com` to read your usage (Codex's usage comes from its own log files, so nothing is sent for it)
-  - requests to Spotify's Web API, if you connect it
+  - requests to Spotify's Web API (queue, controls and covers), if you connect it
 
   Details are in the [manual, §9](MANUAL.md#9-files-and-privacy). To report a security problem, see [SECURITY.md](SECURITY.md).
 

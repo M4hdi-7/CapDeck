@@ -27,8 +27,8 @@ sealed class Deck
     public const int MaxPinned = 4;
     public Button? Find(string id) => AllButtons.FirstOrDefault(b => b.Id == id);
 
-    /// <summary>Look Spotify covers up on iTunes ("coverLookup": "itunes" or "off").</summary>
-    public bool CoverLookup { get; private set; } = true;
+    /// <summary>Covers for Spotify songs from Spotify's Web API, when it's connected ("coverLookup": "spotify" or "off").</summary>
+    public bool SpotifyCovers { get; private set; } = true;
 
     /// <summary>Look of the deck: "light" (grey aluminium), "dark" (black case, grey keys shading darker row by row)
     /// "drive" (car-dashboard style: glass dock, round icons, the player coloured by the album art) or "drive-dark"
@@ -67,7 +67,7 @@ sealed class Deck
             if (root.TryGetProperty("clickSound", out var cs) && cs.ValueKind is JsonValueKind.False) deck.ClickSound = false;
             if (root.TryGetProperty("coverLookup", out var cl) &&
                 (cl.ValueKind == JsonValueKind.False || (cl.ValueKind == JsonValueKind.String && cl.GetString() is "off" or "none")))
-                deck.CoverLookup = false;
+                deck.SpotifyCovers = false;
             deck.SpotifyClientId = Str(root, "spotifyClientId");
             var theme = Str(root, "theme")?.ToLowerInvariant();
             if (theme is "dark" or "f75") deck.Theme = "dark";

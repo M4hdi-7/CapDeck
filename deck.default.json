@@ -33,14 +33,14 @@
 // "gameProcesses": games that always switch game mode on, by process name, e.g. ["FortniteClient-Win64-Shipping"].
 // Fullscreen games are detected anyway.
 //
-// "coverLookup": "itunes" finds the real album cover for Spotify songs (sends only artist and title to Apple). "off" to disable.
+// "coverLookup": "spotify" gets Spotify songs' album covers from Spotify when it's connected. "off" keeps the app's own picture.
 // "spotifyClientId": your own Spotify developer app's Client ID, for the queue in the big player and exact covers.
 //   Create the app at developer.spotify.com with redirect URI http://127.0.0.1:8787/spotify/callback,
 //   paste the Client ID below, then choose "Connect Spotify" in the tray menu.
 {
   "theme": "dark",
   "clickSound": true,
-  "coverLookup": "itunes",
+  "coverLookup": "spotify",
   "spotifyClientId": "",
   "gameProcesses": [],
   "pages": [

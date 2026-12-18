@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero-v2.png" alt="Two phones running CapDeck: the key grid with music player and Claude card, and the big player with Spotify's Up next">
+  <img src="docs/hero-v3.png" alt="Two phones running CapDeck: the Full art player, where the cover melts into its own blur, and the key grid with the music player and the Claude and Codex card">
 </p>
 
 A small tray app on your PC serves a web page to your phone over Wi-Fi. There's no app to install on the phone: open the link, add it to the home screen, and the old phone in your drawer becomes a control deck. It works on iPhone and Android, was built on an iPhone 6s in landscape, and scales to any phone or tablet screen.

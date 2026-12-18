@@ -50,16 +50,20 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/drive-home.png" alt="Drive theme home screen with the dock and rounded app icons"><br><sub><b>Drive theme.</b> Rounded app icons and a dock with the song, Claude as a little character and the apps open on your laptop. Hold the dock to change it.</sub></td>
-    <td width="50%"><img src="docs/drive-dash.png" alt="Drive dashboard with the song card, Claude rings and Up next"><br><sub><b>Dashboard.</b> The song with its cover, Claude's usage rings and Up next, side by side.</sub></td>
+    <td width="50%"><img src="docs/drive-home-v2.png" alt="Drive theme home screen with the dock and rounded app icons"><br><sub><b>Drive theme.</b> Rounded app icons and a dock with the song, Claude and Codex as little characters and the apps open on your laptop. Hold the dock to change it.</sub></td>
+    <td width="50%"><img src="docs/drive-dash-v2.png" alt="Drive dashboard with the Full art song card and the Claude and Codex usage rings"><br><sub><b>Dashboard.</b> The song on its own cover, with Claude's and Codex's state and usage rings side by side.</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/fullart.png" alt="Full art player: the cover fills half the screen and melts into its blur"><br><sub><b>Full art player.</b> The cover fills half the screen and melts into its own blur. Swipe from the left edge for the dock, swipe down or tap the arrow to close.</sub></td>
     <td width="50%"><img src="docs/player-v2.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/keycaps-agents.png" alt="Keycap deck with the music player and the Claude and Codex card"><br><sub><b>Keycaps.</b> The key grid with the player and one card for Claude and Codex: tap the switch to flip between them.</sub></td>
     <td width="50%"><img src="docs/tiles-v2.png" alt="Live tiles page"><br><sub><b>Live tiles.</b> CPU, RAM, battery, clock, disk and network, measured only while they're on screen.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/rest-v2.png" alt="Rest screen with a keycap clock"><br><sub><b>Rest screen.</b> The time on four keycaps, with the song and Claude's state underneath.</sub></td>
-    <td width="50%"><img src="docs/customize.png" alt="Customize page in the browser"><br><sub><b>Customize.</b> Pick apps from everything installed, record shortcuts, drag keys around. The phone updates as you edit.</sub></td>
+    <td width="50%"><img src="docs/customize-v2.png" alt="Customize page in the browser, giving a key its own picture"><br><sub><b>Customize.</b> Pick apps from everything installed, record shortcuts, drag keys around, give a key your own picture. The phone updates as you edit.</sub></td>
   </tr>
 </table>
 

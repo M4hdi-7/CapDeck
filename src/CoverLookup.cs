@@ -87,7 +87,7 @@ static class CoverLookup
                 return false;
             }
 
-            var image = await Http.GetByteArrayAsync(url.Replace("100x100bb", "600x600bb"));
+            var image = await Http.GetByteArrayAsync(url.Replace("100x100bb", "1200x1200bb"));
             var cover = await CoverArt.Clean(image, trimBorders: false) ?? image;
             Directory.CreateDirectory(Paths.CoverCache);
             await File.WriteAllBytesAsync(FileFor(key), cover);
@@ -120,8 +120,10 @@ static class CoverLookup
         return list.ToArray();
     }
 
+    // "hd|": covers saved before 1.5 were shrunk to 240px; a new name makes each song fetch its large cover once
+    // (the old small files age out in Prune).
     static string FileFor(string key) =>
-        Path.Combine(Paths.CoverCache, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(key)))[..20].ToLowerInvariant() + ".jpg");
+        Path.Combine(Paths.CoverCache, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes("hd|" + key)))[..20].ToLowerInvariant() + ".jpg");
 
     static void Prune()
     {

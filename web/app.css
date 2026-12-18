@@ -60,7 +60,7 @@ button:focus{outline:none}
 .cl-s{font-size:11px;color:#a9aba3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .use{margin-top:auto;display:grid;gap:5px;padding-top:2px}
 /* Claude's buddy: a keycap with a face, beside what Claude is doing */
-.cl-mid{display:flex;align-items:center;gap:10px;margin-top:2px;min-width:0;flex:1 0 auto}
+.cl-mid{display:flex;align-items:center;gap:10px;margin-top:2px;min-width:0;min-height:0;flex:1 1 auto}
 .cl-mid .cl-s{margin-top:0;flex:1;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
 .bud{width:40px;height:40px;flex:none;overflow:visible}
 .cl-s.hint{color:#ffb59e}
@@ -110,6 +110,27 @@ button:focus{outline:none}
 .cl.st-working{box-shadow:inset 0 0 0 2px #ff8a1f,inset 0 2px 7px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.75)}
 .cl-h .tm{margin-left:auto;font-size:11.5px;font-weight:600;color:#a9aba3;font-variant-numeric:tabular-nums}
 .use .track.hot i{background:repeating-linear-gradient(90deg,#ef4444 0 9px,transparent 9px 11px)}
+/* Codex in the keycap card: an indigo buddy and bars, and a Claude | Codex switch in the header when both are on */
+.cl.cx .use .track i{background:repeating-linear-gradient(90deg,#8e88ff 0 9px,transparent 9px 11px)}
+.cl.cx.st-working{box-shadow:inset 0 0 0 2px #7d76ff,inset 0 2px 7px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.75)}
+.cl.cx.st-working .st{color:#a9a4ff}
+/* with the switch the header is taller: a smaller buddy and tighter rows keep both limits clear of the card's edge */
+.cl.sw{padding-bottom:11px}
+.cl.sw .agsw button{height:20px}
+.cl.sw .cl-mid{margin-top:0;gap:9px}
+body:not(.tallscr) .cl.sw .bud{width:26px;height:26px}
+body:not(.tallscr) .cl.sw .cl-mid .cl-s{-webkit-line-clamp:1}
+.cl.sw .use{gap:3px;padding-top:0}
+.cl.sw .u-l{margin-bottom:2px}
+.bud.cx .bside{fill:#3a30b5}.bud.cx .btop{fill:#7d76ff}.bud.cx .bhl{opacity:.45}
+.bud.cx .eye{fill:#17123a}.bud.cx .mouth{stroke:#17123a}
+.st-working .bud.cx .bglow{fill:#7d76ff}.bud.cx .dots circle{fill:#a9a4ff}
+.agsw{display:flex;padding:2px;border-radius:8px;background:rgba(255,255,255,.08);flex:none}
+.agsw button{display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:inherit;font-size:11.5px;font-weight:700;color:#8c8f86;transition:background .2s,color .2s}
+.agsw button.on{background:rgba(255,255,255,.16);color:#f1f1ea}
+.agd{width:6px;height:6px;border-radius:50%;background:#ff8a1f;animation:pulse .8s ease-in-out infinite alternate}
+.agd.waiting{background:#ffc43d}
+.agsw [data-ag=codex] .agd.working{background:#8e88ff}
 @keyframes pulse{from{opacity:.35}to{opacity:1}}
 
 .rt{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr);gap:8px;min-height:0;min-width:0}
@@ -170,6 +191,11 @@ button:focus{outline:none}
 .t.off{opacity:.5}
 .t .ic{width:24px;height:24px}
 .t .ai{display:block;width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+/* the user's own picture: on its own little tile (keycap themes) or as the whole icon tile (Drive), placed as set in Customize */
+.uim{position:relative;display:block;width:38px;height:38px;flex:none;border-radius:9px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.uim.bare{box-shadow:none;overflow:visible}
+.uimg{position:absolute;display:block;max-width:none;transform:translate(-50%,-50%);pointer-events:none}
+.tallscr .uim{width:52px;height:52px;border-radius:12px}
 .t .em{font-size:22px;line-height:1;font-weight:800}
 .t .lbl{max-width:100%;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kled{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.18);box-shadow:inset 0 1px 1px rgba(0,0,0,.35)}
@@ -310,19 +336,13 @@ html.dark .grid.np .t.nr4{--f1:#4c4f54;--f2:#3c3f43;--side:#1c1d20;--hl:rgba(255
 .qnote{font-size:13px;line-height:1.5;color:rgba(255,255,255,.7);padding:4px 12px 8px}
 .qnote b{color:#fff}
 
-#rotate{display:none;position:fixed;top:0;right:0;bottom:0;left:0;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,#dededa,#c8c8c2);z-index:9}
-#rotate b{display:block;font-size:19px}
-#rotate span{display:block;margin-top:6px;color:#5d5d57}
-@media (orientation:portrait) and (max-width:600px){#rotate{display:flex}}
-/* Android: covers the deck until the first tap puts it in full screen. Above the rotate hint: full screen turns the phone. */
+/* Android: covers the deck until the first tap puts it in full screen. Full screen also turns the phone sideways. */
 #fs{position:fixed;top:0;right:0;bottom:0;left:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(20,20,18,.55);font:inherit}
 #fs span{display:block;background:#f4f4f0;color:#26262a;border-radius:14px;padding:12px 22px;box-shadow:0 5px 0 #8f8f88,0 12px 28px rgba(0,0,0,.35);text-align:center;font-size:14px;color:#5d5d57}
 #fs b{display:block;font-size:18px;color:#26262a;margin-bottom:2px}
 
 /* ---------- dark theme: black case, keys shading from light grey (top) to charcoal (bottom), like a gradient-keycap keyboard ---------- */
-html.dark body,html.dark #rotate{background:linear-gradient(180deg,#1d1e21,#121315)}
-html.dark #rotate{color:#e6e7e9}
-html.dark #rotate span{color:#8b8e93}
+html.dark body{background:linear-gradient(180deg,#1d1e21,#121315)}
 html.dark #stage{background:linear-gradient(180deg,#222326,#161719)}
 html.dark #ui:not(.drv){background:radial-gradient(circle at 5px 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) 5px,#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at 5px calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px),radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#3a3c40 0 2px,transparent 2.5px)}
 html.dark .disp,html.dark .cl,html.dark .isl{background:#08090a;box-shadow:inset 0 2px 7px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.06),0 1px 0 rgba(255,255,255,.07)}
@@ -418,6 +438,13 @@ html.dark .ov{background:rgba(0,0,0,.5)}
 .pv-drive .pgd i:nth-child(7){background:#8a8a90}.pv-drive .pgd i:nth-child(8){background:#2f9bff}.pv-drive .pgd i:nth-child(9){background:#8a3ffc}
 .pv-drive .pgd i:nth-child(10){background:#2e2b8f}.pv-drive .pgd i:nth-child(11){background:#ff9500}.pv-drive .pgd i:nth-child(12){background:#ff2d55}
 .tps p{margin-top:12px;font-size:12px;color:#98989d}
+.tpm{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:10px 12px;border-radius:13px;background:#2c2c2e}
+.tpm[hidden]{display:none}
+.tpm b{display:block;font-size:14px;font-weight:600}
+.tpm small{display:block;font-size:11px;color:#98989d;margin-top:1px}
+.tpseg{display:flex;padding:2px;border-radius:9px;background:#1c1c1e;flex:none}
+.tpseg button{height:30px;padding:0 14px;border-radius:7px;color:#fff;font-size:13px;font-weight:600;transition:background .2s}
+.tpseg button.on{background:#636366}
 
 /* =====================================================================================================================
    Drive theme: a car-dashboard look in Apple's design language. A floating glass dock on the left (drawn by WebGL,
@@ -426,8 +453,6 @@ html.dark .ov{background:rgba(0,0,0,.5)}
    ===================================================================================================================== */
 html.drive body{background:#000;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;letter-spacing:-.15px}
 html.drive #stage{background:#d9d0c5}
-html.drive #rotate{background:#1c1c1e;color:#fff}
-html.drive #rotate span{color:#98989d}
 #ui.drv{top:0;right:0;bottom:0;left:0;display:block;padding:0;background:radial-gradient(80% 90% at 15% 10%,#f4ede2,rgba(244,237,226,0) 70%),linear-gradient(135deg,#e6dccf 0%,#b9afa6 45%,#7c7a86 75%,#8f9ab0 100%)}
 .dglass{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
 
@@ -488,6 +513,23 @@ html.drive #rotate span{color:#98989d}
 @keyframes spktw{0%,100%{transform:scale(1) rotate(0deg);opacity:1}50%{transform:scale(.7) rotate(45deg);opacity:.7}}
 @keyframes spkz{0%{opacity:0;transform:translate(0,4px)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
 @keyframes spkbreathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.965)}}
+/* ---- Nib: Codex's character (same moves as Spark; the cursor blinks while it works) ---- */
+.nib .nibu{transform-box:fill-box}
+.nib.work .nibu{animation:nibblink 1s steps(1) infinite}
+.nib.done .nibp{animation:nibnod 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes nibblink{50%{opacity:0}}
+@keyframes nibnod{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+#dcx{margin-top:-2px}
+/* Codex's card: indigo rings and legend */
+.cx .rings .rt.r5{stroke:rgba(125,118,255,.24)}.cx .rings .rv.r5{stroke:#8e88ff}
+.cx .rings .rt.rw{stroke:rgba(191,90,242,.2)}.cx .rings .rv.rw{stroke:#bf5af2}
+.cx .rings .rv.hot{stroke:#ff453a}
+.cx .leg i.r5{background:#8e88ff}.cx .leg i.rw{background:#bf5af2}
+.cl.cx.st-working .clp{background:rgba(125,118,255,.24);color:#b3aeff}
+.cl.cx.st-working .clp i{box-shadow:0 0 8px #8e88ff}
+/* both cards on the dashboard: they share the column */
+#ui.drv.two .cl{height:auto;flex:1 1 0}
+.rags{display:flex;gap:8px;flex:none}
 
 /* ---- editing the dock (hold it): items jiggle, − takes one off, + on a key pins it ---- */
 .dock{touch-action:none}
@@ -545,6 +587,7 @@ html.drive .t.off,html.drive .t.dis{opacity:.45}
 html.drive .t .ai{width:42px;height:42px;filter:none}
 html.drive .t .em{font-size:26px;font-weight:700}
 .g-app,.g-wh{background:linear-gradient(#fff,#e8e8ed);color:#1c1c1e}
+.g-ubare{box-shadow:none!important;overflow:visible!important}
 .g-gr{background:linear-gradient(#a7a7ae,#66666c)}
 .g-or{background:linear-gradient(#ffb340,#f57c00)}
 .g-in{background:linear-gradient(#615ef2,#2c2a8c)}
@@ -601,9 +644,11 @@ html.drive .mtop{display:flex;gap:14px;align-items:center}
 .mtx{margin-top:12px;text-align:center;cursor:pointer;min-width:0}
 html.drive .mus .mt{font-size:19px;font-weight:600;letter-spacing:-.35px}
 html.drive .mus .ma{margin-top:2px;font-size:14.5px;color:rgba(255,255,255,.75)}
-/* a title that doesn't fit scrolls round (marqueeLoop): it starts at the left, and the edges fade */
-.mt.mql,.ma.mql{text-align:left;text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 18px),transparent)}
-.mql>span{display:inline-block;padding-left:8px;will-change:transform}
+/* a title that doesn't fit scrolls round (marqueeLoop): at rest it lines up with the text under it and fades out on
+   the right; while it moves, the left edge fades too */
+.mt.mql,.ma.mql{text-align:left;text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,#000,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000,#000 calc(100% - 18px),transparent)}
+.mt.mql.mv,.ma.mql.mv{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 18px),transparent)}
+.mql>span{display:inline-block;will-change:transform}
 .mql>span i{font-style:normal;padding-right:44px}
 .mpr{display:flex;align-items:center;gap:10px;margin-top:12px}
 .mpr .scrub{flex:1;min-width:0;padding:10px 0!important;margin:-10px 0!important}
@@ -666,6 +711,7 @@ html.drive .cl,html.drive .cl.st-working,html.drive .cl.st-waiting,html.drive .d
 .cl.st-done .clp{background:rgba(48,209,88,.2);color:#30d158}
 @keyframes clpulse{50%{opacity:.3}}
 html.drive .cl-s{font-size:12.5px;line-height:1.25;color:rgba(255,255,255,.72);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.drive .cl-s .cln{font-weight:600;color:#fff}
 html.drive .cl-s.hint{color:#ffb59e}
 .clr{display:block;height:.5px;background:rgba(255,255,255,.14)}
 .leg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;row-gap:5px;align-items:center;font-size:12px;white-space:nowrap;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
@@ -675,6 +721,7 @@ html.drive .cl-s.hint{color:#ffb59e}
 .leg em{display:none;font-style:normal;font-size:11px;color:rgba(255,255,255,.45)}
 .widescr .leg,.tallscr .leg{grid-template-columns:auto minmax(0,1fr) auto}
 .widescr .leg em,.tallscr .leg em{display:block}
+#ui.drv.two .leg{grid-template-columns:auto minmax(0,1fr)}#ui.drv.two .leg em{display:none}
 .dq{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:26px;background:rgba(22,22,26,.82);color:#fff;overflow:hidden}
 .dq h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:700;letter-spacing:-.2px}
 .dq h3 span{font-size:11px;font-weight:500;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -757,6 +804,135 @@ html.drive .dqp .qn{display:none}
 html.drive .dqp h3{font-size:15px;font-weight:700;padding:0 14px 6px}
 html.drive .tallscr .dqp,.tallscr html.drive .dqp{width:340px}
 
+/* ---- Full art music style: the cover sits beside the dock, full height, and melts into its own blur; controls on the right ---- */
+html.drive .xp.dpx.fa{left:0;top:0;right:0;bottom:0;background:none}
+/* the Full art player has the whole screen: the dock slides away to the left (a swipe right from the edge brings it
+   back, a swipe left on it sends it away again; the choice is kept), and back when the player closes */
+#ui.drv .dock{transition:transform .42s cubic-bezier(.3,.7,.2,1),opacity .3s ease,background .4s}
+#ui.drv.dfa .dock{z-index:5;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.28),0 4px 16px rgba(0,0,0,.2)}
+#ui.drv.dfa.dlt .dock{background:rgba(36,36,40,.34)}
+#ui.drv.dfa:not(.dfk) .dock{transform:translateX(calc(-100% - var(--dkl,6px) - 12px));opacity:0;pointer-events:none;
+  transition:transform .42s cubic-bezier(.3,.7,.2,1),opacity .3s ease .08s,background .4s}
+.fbg,.mbg{position:absolute;top:0;right:0;bottom:0;left:0;background-color:#1c1c1f;background-size:cover;background-position:center}
+/* the card's blur rounds its own corners and is enlarged by its background size, not a transform: older Safari doesn't
+   clip a transformed or fading layer to its card's rounded corners */
+.mbg{border-radius:inherit;background-size:116% 116%}
+/* the backdrop is drawn in the screen's shape, lined up with the cover, so it's stretched to fit, not cropped */
+.fbg{background-size:100% 100%}
+/* a shade that deepens towards the right, so white text reads on light covers too */
+.fbg:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.3) 58%,rgba(0,0,0,.38))}
+/* the sharp cover: fades in over a thin strip on the left (mostly under the dock) and out along a long curve on the right */
+.fart{position:absolute;left:var(--fal,0px);top:0;bottom:0;width:var(--faw,375px);
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 36%,rgba(0,0,0,.55) 54%,rgba(0,0,0,.18) 70%,transparent 84%);
+  mask-image:linear-gradient(90deg,#000 0,#000 36%,rgba(0,0,0,.55) 54%,rgba(0,0,0,.18) 70%,transparent 84%)}
+/* the softened copy, under the sharp cover, shown only where it fades: the cover goes out of focus as it disappears */
+.fsoft{position:absolute;left:var(--fal,0px);top:0;bottom:0;width:var(--faw,375px);background-size:cover;background-position:center;
+  -webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 52%,rgba(0,0,0,.7) 80%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 30%,#000 52%,rgba(0,0,0,.7) 80%,transparent 100%)}
+/* the dock shown: the cover starts beside it, its left edge fading in under the glass, and the panel moves over */
+.fa .fart{transition:left .45s cubic-bezier(.3,.7,.2,1),width .45s cubic-bezier(.3,.7,.2,1)}
+.fa .fpn{transition:left .45s cubic-bezier(.3,.7,.2,1)}
+.fa.dk .fart,.fa.dk .fsoft{left:var(--fal1,0px);width:var(--faw1,375px)}
+.fa.dk .fart{-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 3%,rgba(0,0,0,.78) 6%,#000 9%,#000 36%,rgba(0,0,0,.55) 54%,rgba(0,0,0,.18) 70%,transparent 84%);
+  mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 3%,rgba(0,0,0,.78) 6%,#000 9%,#000 36%,rgba(0,0,0,.55) 54%,rgba(0,0,0,.18) 70%,transparent 84%)}
+.fa.dk .fsoft{-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.7) 4%,rgba(0,0,0,.4) 8%,transparent 13%,transparent 30%,#000 52%,rgba(0,0,0,.7) 80%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.7) 4%,rgba(0,0,0,.4) 8%,transparent 13%,transparent 30%,#000 52%,rgba(0,0,0,.7) 80%,transparent 100%)}
+.fa.dk .fpn{left:calc(var(--fal1,0px) + 14px + var(--faw1,375px) * .88)}
+.fa.dk .fdn{left:calc(var(--fal1,0px) + 22px)}
+.fbg1{opacity:0}
+.fa.dk .fbg1{opacity:1}
+.fart img,.mfa img{display:block;width:100%;height:100%;object-fit:cover}
+.fart.off,.mfa.off{display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.4)}
+.fart.off .ic{width:72px;height:72px}
+.fpn{position:absolute;z-index:1;top:var(--dmt,0px);bottom:var(--dmb,0px);left:calc(var(--fal,0px) + 14px + var(--faw,375px) * .88);right:calc(var(--dmr,0px) + 26px);display:flex;flex-direction:column;justify-content:center;padding:26px 0 8px;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.16)}
+/* close: a small round button on the cover's top-left, clear of the phone's pull-down edge (and of a notch) */
+.fdn{position:absolute;z-index:2;left:calc(var(--il,0px) + 20px);top:16px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.26);color:#fff;transition:opacity .3s .12s,transform .2s,left .45s cubic-bezier(.3,.7,.2,1)}
+.fdn .ic{width:20px;height:20px;margin-top:2px}
+.fdn.pr{transform:scale(.9);background:rgba(0,0,0,.4)}
+.fa.enter .fdn{opacity:0;transition:none}
+.fa.leave .fdn{opacity:0;transition:opacity .15s}
+.fhd{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.fhd .fstar{margin-top:-2px}
+.ftx{flex:1;min-width:0}
+html.drive .xp.fa .ftx .mt{margin:0;font-size:26px;font-weight:600;letter-spacing:-.55px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.drive .xp.fa .ftx .ma{margin-top:2px;font-size:21px;letter-spacing:-.35px;line-height:1.2;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fic{position:relative;width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .46s cubic-bezier(.34,1.56,.64,1),background .2s,color .2s}
+.fic .ic{width:24px;height:24px}
+.fic.on{background:rgba(255,255,255,.9);color:#1c1c1e}
+.fstar.on{background:none;color:#fff}.fstar.on .ic{fill:currentColor}
+.fic:disabled{opacity:.35}
+.fic.pr,.fout.pr{transform:scale(.88);transition:transform .12s ease-out}
+html.drive .fa .track{height:8px;border-radius:4px;background:rgba(255,255,255,.26);transition:transform .2s}
+html.drive .fa .track i.pbar{background:rgba(255,255,255,.9)}
+html.drive .fa .knob{display:none}
+html.drive .fa .scrub{display:block;margin:0;padding:6px 0}
+html.drive .fa .ppos,html.drive .fa .prem{grid-row:auto;grid-column:auto;font-size:inherit;font-weight:inherit;color:inherit}
+html.drive .fa .scrub.drag .track{transform:scaleY(1.5)}
+html.drive .fa .times{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;font-weight:600;color:rgba(255,255,255,.58)}
+html.drive .fa .ppos,html.drive .fa .prem{min-width:40px}
+html.drive .fa .prem{text-align:right}
+.fsrc{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fsrc img{width:14px;height:14px;flex:none;object-fit:contain}
+/* the groups, spaced like Apple's: title, scrubber, the three keys (skip keys pulled in towards pause), volume, the bottom row */
+.fa .xsc{margin-top:24px}
+.ftr{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:0 9%}
+.ftr button{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;transition:transform .46s cubic-bezier(.34,1.56,.64,1),background .25s}
+.ftr .ic{width:36px;height:36px}
+.ftr .pp .ic{width:50px;height:50px}
+.ftr button.pr{transform:scale(.86);background:rgba(255,255,255,.16);transition:transform .12s ease-out,background .1s}
+.ftr button:disabled{opacity:.35}
+.fvol{display:flex;align-items:center;gap:12px;margin-top:12px;color:rgba(255,255,255,.7)}
+/* as thick as the scrubber, so the two bars match */
+.fvol .slot{top:9px;height:8px;border-radius:4px;background:rgba(255,255,255,.26)}
+.fvol .ic{width:16px;height:16px;flex:none}
+.fvol .fader{flex:1}
+.fbt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px}
+.fout{display:flex;align-items:center;gap:7px;min-width:0;height:38px;padding:0 12px;border-radius:19px;color:rgba(255,255,255,.85);font-size:13px;font-weight:600;transition:transform .46s cubic-bezier(.34,1.56,.64,1)}
+.fout .ic{width:21px;height:21px;flex:none}
+.fout span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.drive .fa .dqp{top:calc(var(--dmt,0px) + 12px);right:calc(var(--dmr,0px) + 12px);bottom:calc(var(--dmb,0px) + 64px)}
+/* opening: the cover flies in (flyArt), its blur fades up, then the song and the controls rise one after another */
+.fa .fbg{transition:opacity .45s ease}
+.fa .fsoft{transition:opacity .45s ease,left .45s cubic-bezier(.3,.7,.2,1),width .45s cubic-bezier(.3,.7,.2,1)}
+.fa.enter .fbg,.fa.enter .fsoft{opacity:0;transition:none}
+.fa.leave .fbg,.fa.leave .fsoft{opacity:0;transition:opacity .26s ease-out}
+/* closing: the dashboard is already there under the fading blur, so the song card's keys show while the cover lands */
+#ui.drv.dfl .dmain{transition:none}
+.fa .fpn>*{transition:opacity .34s .12s,transform .52s .12s cubic-bezier(.3,.7,.2,1)}
+.fa .fpn>:nth-child(2){transition-delay:.16s}.fa .fpn>:nth-child(3){transition-delay:.2s}.fa .fpn>:nth-child(4){transition-delay:.24s}.fa .fpn>:nth-child(5){transition-delay:.28s}
+.fa.enter .fpn>*{opacity:0;transform:translateY(16px);transition:none}
+.fa.leave .fpn>*,.fa.leave .dqp{opacity:0;transform:translateY(8px);transition:opacity .15s,transform .2s}
+/* a new song: the old cover fades away over the new one, which settles from a touch larger */
+.fold{z-index:0;pointer-events:none;animation:fold .7s ease both}
+.fart.fold,.mfa.fold,.fsoft.fold{z-index:0}
+.fnew{animation:fnew .7s cubic-bezier(.3,.7,.2,1) both}
+@keyframes fold{to{opacity:0}}
+@keyframes fnew{from{transform:scale(1.035)}}
+.fbg.fnew,.mbg.fnew,.fsoft.fnew{animation:none}
+/* a sharper copy of the same cover: just a short fade */
+.fold.fq{animation-duration:.4s}
+/* the dashboard's song card in Full art: the cover across the top, the song and the controls over the bottom */
+html.drive .mus.fa{padding:0;background:#151518;isolation:isolate}
+.mbg:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,0) 34%,rgba(0,0,0,.3) 62%,rgba(0,0,0,.42))}
+/* a light cover: a deeper shade behind the song and the keys */
+.mus.fa.lt .mbg:after{background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.36) 56%,rgba(0,0,0,.5))}
+#ui.drv .mus.fa .mfa{position:absolute;left:0;top:0;right:0;width:100%;height:auto;aspect-ratio:1/1;max-height:none;border-radius:inherit;box-shadow:none;background:none;cursor:pointer;
+  -webkit-mask-image:linear-gradient(180deg,#000 48%,transparent 90%);mask-image:linear-gradient(180deg,#000 48%,transparent 90%)}
+#ui.drv .mus.fa .mfa.off .ic{width:56px;height:56px;margin-bottom:30%}
+.mfx{position:relative;z-index:1;margin-top:auto;display:flex;flex-direction:column;padding:0 18px 14px;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+/* a soft, blurry shadow under the keys and bars, so they stand out on any cover */
+/* the song and the artist: their shadow comes from the box around them, not the lines themselves, which clip
+   to fit and would cut the soft shadow off into a faint dark rectangle */
+.mfx .mt,.mfx .ma,.fpn .mt,.fpn .ma{text-shadow:none}
+.mfx .mtx{-webkit-filter:drop-shadow(0 1px 8px rgba(0,0,0,.32));filter:drop-shadow(0 1px 8px rgba(0,0,0,.32))}
+.fpn .ftx{-webkit-filter:drop-shadow(0 1px 10px rgba(0,0,0,.14));filter:drop-shadow(0 1px 10px rgba(0,0,0,.14))}
+.mfx .mctl .ic,.mfx .mvol .ic,.mfx .mpr .track,.mfx .mvol .slot{-webkit-filter:drop-shadow(0 1px 6px rgba(0,0,0,.35));filter:drop-shadow(0 1px 6px rgba(0,0,0,.35))}
+html.drive .mus.fa .mtx{margin-top:0;text-align:left}
+html.drive .mus.fa .mt{font-size:19px}
+html.drive .mus.fa .mpr{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.fold,.fnew,.fa .fpn>*,.fa .fbg,.fa .fsoft{animation:none!important;transition:none!important}}
+
 /* ---- the keyboard sheet, iOS style ---- */
 html.drive .ov{background:rgba(0,0,0,.35)}
 html.drive .sheet{border-radius:22px;background:rgba(242,242,247,.97);box-shadow:0 20px 50px rgba(0,0,0,.35);animation:tpin .42s cubic-bezier(.34,1.3,.64,1)}
@@ -793,7 +969,7 @@ html.drive .sacts button.pr{transform:scale(.95)!important}
 .dpx.enter .dtop,.dpx.enter .dinfo,.dpx.enter .xsc,.dpx.enter .dbar{opacity:0;transform:translateY(14px);transition:none}
 .dpx.leave .dtop,.dpx.leave .dinfo,.dpx.leave .xsc,.dpx.leave .dbar,.dpx.leave .dqp,.dpx.leave .dvpop{opacity:0;transform:translateY(8px);transition:opacity .15s,transform .2s}
 .dpx.leave{pointer-events:none}
-@media (prefers-reduced-motion:reduce){.spk *,.dbx,#ui.dedit .dap,#ui.dedit .dic,.dedb,.tps,html.drive .isl,html.drive .sheet,.clp i,.dview.vin,.dview.vin *,.dview.vout{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.spk *,.agd,.dbx,#ui.dedit .dap,#ui.dedit .dic,.dedb,.tps,html.drive .isl,html.drive .sheet,.clp i,.dview.vin,.dview.vin *,.dview.vout{animation:none!important}}
 html.drive .mus.idle .eq,html.drive .mus.idle .src>i{display:none}
 /* =====================================================================================================================
    Drive Dark: Drive at night. The shader paints a graphite wallpaper and dark glass; the CSS turns the dock, the icon

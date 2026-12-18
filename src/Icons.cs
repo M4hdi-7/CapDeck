@@ -30,6 +30,12 @@ static class Icons
         var todo = new List<(Button b, string source, string file)>();
         foreach (var b in deck.AllButtons)
         {
+            if (b.Image != null)
+            {
+                // The user's own picture beats the app's icon; a missing file falls back to the usual icon.
+                if (File.Exists(Path.Combine(Paths.IconCache, b.Image.File))) { b.IconUrl = "/icons/" + b.Image.File; continue; }
+                b.Image = null;
+            }
             if (b.Action.Type != "app" || !(b.Icon is null or "app")) continue;
             string? source = b.Action.Aumid != null
                 ? @"shell:AppsFolder\" + b.Action.Aumid

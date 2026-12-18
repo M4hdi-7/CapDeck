@@ -30,10 +30,25 @@ static class Editor
                 await Json(s, 200, DeckStore.ReadPlainJson());
                 return;
 
+            case ("POST", "/api/icon"):
+                // A key's own picture. The editor shrinks it to a PNG of at most 256 x 256 first, whatever the file was
+                // (JPG, SVG, ICO...), so only small PNGs arrive here; saved by its hash, so the same picture is kept once.
+                if (!FromEditor(r, port)) { await Json(s, 403, "{\"error\":\"Only the CapDeck editor can add pictures.\"}"); return; }
+                var img = r.Body;
+                if (img.Length < 8 || img.Length > 256 * 1024 || !img.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }))
+                {
+                    await Json(s, 400, "{\"error\":\"That picture couldn't be used.\"}");
+                    return;
+                }
+                var name = "u-" + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(img))[..12].ToLowerInvariant() + ".png";
+                Directory.CreateDirectory(Paths.IconCache);
+                var path = Path.Combine(Paths.IconCache, name);
+                if (!File.Exists(path)) File.WriteAllBytes(path, img);
+                await Json(s, 200, $"{{\"file\":\"{name}\",\"url\":\"/icons/{name}\"}}");
+                return;
+
             case ("POST", "/api/deck"):
-                var origin = r.Headers.GetValueOrDefault("Origin");
-                bool sameSite = origin == null || origin == $"http://localhost:{port}" || origin == $"http://127.0.0.1:{port}";
-                if (!sameSite || !r.Headers.ContainsKey("X-CapDeck"))
+                if (!FromEditor(r, port))
                 {
                     await Json(s, 403, "{\"error\":\"Saving is only allowed from the CapDeck editor.\"}");
                     return;
@@ -65,6 +80,14 @@ static class Editor
                 return;
         }
         await Server.Respond(s, 404, "text/plain", "Not found"u8.ToArray());
+    }
+
+    /// <summary>Changes only from the editor page itself: our own header and a same-site (or no) Origin.</summary>
+    static bool FromEditor(Request r, int port)
+    {
+        var origin = r.Headers.GetValueOrDefault("Origin");
+        bool sameSite = origin == null || origin == $"http://localhost:{port}" || origin == $"http://127.0.0.1:{port}";
+        return sameSite && r.Headers.ContainsKey("X-CapDeck");
     }
 
     static Task Json(NetworkStream s, int status, string json) =>

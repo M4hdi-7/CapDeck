@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Turn a spare phone into a Stream Deck for your Windows PC.</b><br>
-  Keycap-style keys, a music player with Spotify's queue, live system tiles, Teams mic control and a Claude Code status card.
+  Keycap-style keys, a music player with Spotify's queue, live system tiles, Teams mic control and Claude Code / Codex status cards.
 </p>
 
 <p align="center">
@@ -33,14 +33,15 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 
 | | |
 |---|---|
-| **🎹 Keys for everything** | Open apps (or bring them to the front), websites, folders, keyboard shortcuts you record, media keys, lock, display off. A numpad page sends real numpad keys. |
+| **🎹 Keys for everything** | Open apps (or bring them to the front), websites, folders, keyboard shortcuts you record, media keys, lock, display off. A numpad page sends real numpad keys. Give any key your own picture, sized and placed the way you like. |
 | **🎵 Music player** | Whatever Windows is playing, with cover, seek and per-app volume. Tap the cover for the big player, where the album's colours glow behind everything. |
 | **🟢 Spotify, optional** | Up next with tap-to-play, shuffle, repeat and a Liked Songs heart, through your own free Spotify developer app. |
 | **📊 Live tiles** | CPU with a history line, RAM, battery, disk, network speed and a clock. They turn amber, then red, when something needs attention. |
 | **🎙️ Meetings** | Mute every microphone in Windows, raise your hand or leave a Teams call. The meeting page appears by itself when a call starts. |
 | **🔀 Pages that follow you** | Link a page to an app: bring VS Code to the front and your coding keys appear. |
 | **🤖 Claude Code card** | Working / Needs you / Done with a timer and what Claude is doing, plus your 5-hour and weekly usage. It chimes when Claude needs you. Don't use Claude? Untick it in the tray and the music player takes the space. |
-| **🚗 Drive theme** | Besides the keycaps, a car-dashboard look: a liquid-glass dock with the apps open on your laptop, Claude as a little character, rounded app icons, widgets, and a full-screen player tinted with the album's colours. Pick it with the Theme key. |
+| **⌨️ Codex card** | The same for OpenAI's Codex, read from the session logs it keeps on your PC: state, timer, what it's doing and its usage. With both on, the dashboard shows both cards. |
+| **🚗 Drive theme** | Besides the keycaps, a car-dashboard look: a liquid-glass dock with the apps open on your laptop, Claude and Codex as little characters, rounded app icons, widgets, and a full-screen player tinted with the album's colours, or the **Full art** style where the cover fills half the screen and melts into its own blur. Pick it with the Theme key. |
 | **🕰️ Rest screen** | A big keycap clock when the PC is locked or asleep, or the phone has been idle for a while. |
 | **⌨️ Type on PC** | Type on the phone's keyboard (any language) and send it to the PC or its clipboard. |
 | **🎮 Light on resources** | About 20 MB of memory, low priority, Windows efficiency mode. Game mode pauses the extras while a fullscreen game runs. |
@@ -101,7 +102,7 @@ Tray icon → **Customize deck…** opens the editor in your browser (it only wo
 - The editor, the pairing page and the Claude hooks only answer the PC itself. Requests that arrive under another site's name are refused, so web pages can't reach CapDeck through DNS rebinding.
 - The only things that leave your PC:
   - artist and title of Spotify songs, sent to Apple's iTunes Search API for covers (you can turn this off)
-  - Claude Code's access token, sent to `api.anthropic.com` to read your usage
+  - Claude Code's access token, sent to `api.anthropic.com` to read your usage (Codex's usage comes from its own log files, so nothing is sent for it)
   - requests to Spotify's Web API, if you connect it
 
   Details are in the [manual, §9](MANUAL.md#9-files-and-privacy). To report a security problem, see [SECURITY.md](SECURITY.md).

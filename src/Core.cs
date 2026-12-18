@@ -87,6 +87,18 @@ sealed class Settings
         Save();
     }
 
+    /// <summary>The tray's "Show Codex panel on phone" tick; null until it's first changed.</summary>
+    bool? _codexPanel;
+
+    /// <summary>Show the Codex card on the phone. Until the tray tick is changed: only if Codex is on this PC.</summary>
+    public bool CodexPanel => _codexPanel ?? Directory.Exists(Codex.Dir);
+
+    public void SetCodexPanel(bool on)
+    {
+        _codexPanel = on;
+        Save();
+    }
+
     public static Settings Load()
     {
         var s = new Settings();
@@ -99,6 +111,7 @@ sealed class Settings
                 if (r.TryGetProperty("key", out var k)) s.Key = k.GetString() ?? "";
                 if (r.TryGetProperty("port", out var p) && p.TryGetInt32(out var port) && port is > 0 and < 65536) s.Port = port;
                 if (r.TryGetProperty("claudePanel", out var cp) && cp.ValueKind is JsonValueKind.True or JsonValueKind.False) s._claudePanel = cp.GetBoolean();
+                if (r.TryGetProperty("codexPanel", out var xp) && xp.ValueKind is JsonValueKind.True or JsonValueKind.False) s._codexPanel = xp.GetBoolean();
             }
         }
         catch (Exception ex) { Log.Write("settings.json unreadable, recreating: " + ex.Message); }
@@ -112,7 +125,8 @@ sealed class Settings
     }
 
     void Save() => File.WriteAllText(Paths.Settings, $"{{\n  \"key\": \"{Key}\",\n  \"port\": {Port}" +
-        (_claudePanel is bool cp ? $",\n  \"claudePanel\": {(cp ? "true" : "false")}" : "") + "\n}\n");
+        (_claudePanel is bool cp ? $",\n  \"claudePanel\": {(cp ? "true" : "false")}" : "") +
+        (_codexPanel is bool xp ? $",\n  \"codexPanel\": {(xp ? "true" : "false")}" : "") + "\n}\n");
 
     public bool KeyMatches(string? candidate)
     {

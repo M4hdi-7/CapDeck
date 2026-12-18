@@ -193,6 +193,7 @@ sealed class Media
             if (trackChanged && info.Has)
             {
                 _artRecheckUntil = DateTimeOffset.Now.AddSeconds(6.5);
+                _ = Task.Delay(700).ContinueWith(_ => Kick());
                 _ = Task.Delay(1500).ContinueWith(_ => Kick());
                 _ = Task.Delay(5000).ContinueWith(_ => Kick());
             }
@@ -211,6 +212,23 @@ sealed class Media
     public byte[]? ArtById(string id)
     {
         lock (_recentArt) return _recentArt.TryGetValue(id, out var b) ? b : null;
+    }
+
+    // Small copies of recent covers (for the dock), made the first time the phone asks for one.
+    readonly Dictionary<string, byte[]> _smallArt = new();
+
+    public async Task<byte[]?> SmallArtById(string id)
+    {
+        lock (_smallArt) if (_smallArt.TryGetValue(id, out var cached)) return cached;
+        var full = ArtById(id);
+        if (full == null) return null;
+        var small = await CoverArt.Small(full) ?? full;
+        lock (_smallArt)
+        {
+            if (_smallArt.Count >= 6) _smallArt.Clear();
+            _smallArt[id] = small;
+        }
+        return small;
     }
 
     async Task LoadArt(IRandomAccessStreamReference? thumb)

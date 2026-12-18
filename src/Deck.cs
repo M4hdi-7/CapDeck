@@ -17,7 +17,7 @@ sealed class Deck
 
     public IEnumerable<Button> AllButtons => Pages.SelectMany(p => p.Buttons).OfType<Button>().Concat(DockButtons);
 
-    /// <summary>Drive's dock: what's pinned, in order ("claude" or the id of a pinned key, d0, d1, ...), whether apps
+    /// <summary>Drive's dock: what's pinned, in order ("claude", "codex" or the id of a pinned key, d0, d1, ...), whether apps
     /// open on the laptop fill in below, and at most how many. Pinned keys are copies, so moving keys around the
     /// pages doesn't change the dock.</summary>
     public List<string> DockOrder { get; } = new();
@@ -105,7 +105,7 @@ sealed class Deck
             }
             if (deck.Pages.Count == 0) throw new FormatException("\"pages\" is empty.");
 
-            // "dock": { "pinned": ["claude", { a key }], "apps": true, "max": 3 }. Without it, Claude is pinned.
+            // "dock": { "pinned": ["claude", "codex", { a key }], "apps": true, "max": 3 }. Without it, Claude and Codex are pinned.
             JsonElement pinned = default;
             if (root.TryGetProperty("dock", out var dk) && dk.ValueKind == JsonValueKind.Object)
             {
@@ -119,9 +119,10 @@ sealed class Deck
                 foreach (var de in pinned.EnumerateArray())
                 {
                     if (deck.DockOrder.Count >= MaxPinned) break;
-                    if (de.ValueKind == JsonValueKind.String && de.GetString() == "claude")
+                    if (de.ValueKind == JsonValueKind.String && de.GetString() is "claude" or "codex")
                     {
-                        if (!deck.DockOrder.Contains("claude")) deck.DockOrder.Add("claude");
+                        var who = de.GetString()!;
+                        if (!deck.DockOrder.Contains(who)) deck.DockOrder.Add(who);
                     }
                     else if (de.ValueKind == JsonValueKind.Object)
                     {
@@ -132,7 +133,7 @@ sealed class Deck
                     di++;
                 }
             }
-            else deck.DockOrder.Add("claude");
+            else { deck.DockOrder.Add("claude"); deck.DockOrder.Add("codex"); } // each shows only when its panel is on
             return deck;
         }
     }
@@ -145,6 +146,7 @@ sealed class Deck
             Label = Str(e, "label") ?? "",
             Icon = Str(e, "icon"),
             Cap = Str(e, "cap"),
+            Image = UserImage.Parse(e),
         };
         if (!e.TryGetProperty("action", out var a) || a.ValueKind != JsonValueKind.Object)
             throw new FormatException($"Button \"{b.Label}\" {where} has no \"action\".");
@@ -208,8 +210,34 @@ sealed class Button
     public ButtonAction Action = new();
     /// <summary>Process name used for focus and the running LED (app buttons only).</summary>
     public string? ProcessName;
-    /// <summary>URL of the extracted app icon, when there is one.</summary>
+    /// <summary>URL of the extracted app icon, or of the user's own picture, when there is one.</summary>
     public string? IconUrl;
+    /// <summary>The user's own picture for this key, chosen in Customize ("image" in deck.json).</summary>
+    public UserImage? Image;
+}
+
+/// <summary>
+/// "image": { "file": "u-1a2b3c4d5e6f.png", "size": 1.2, "x": 0, "y": -5, "bg": "white", "fill": false }.
+/// The picture sits in %APPDATA%\CapDeck\icons (Customize saves it there). size scales it (0.5 to 2), x and y move it
+/// (percent of the tile, -50 to 50), bg is the tile behind it ("white", "none", "black" or #rrggbb) and fill makes it
+/// cover the whole tile instead of fitting inside.
+/// </summary>
+sealed record UserImage(string File, double Size, double X, double Y, string Bg, bool Fill)
+{
+    public static bool ValidFile(string? f) => f != null && System.Text.RegularExpressions.Regex.IsMatch(f, @"^u-[0-9a-f]{12}\.png$");
+
+    public static UserImage? Parse(JsonElement e)
+    {
+        if (!e.TryGetProperty("image", out var im) || im.ValueKind != JsonValueKind.Object) return null;
+        var file = im.TryGetProperty("file", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null;
+        if (!ValidFile(file)) return null;
+        double Num(string n, double def, double lo, double hi) =>
+            im.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number ? Math.Clamp(v.GetDouble(), lo, hi) : def;
+        var bg = im.TryGetProperty("bg", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString()!.Trim().ToLowerInvariant() : "white";
+        if (bg is not ("white" or "none" or "black") && !System.Text.RegularExpressions.Regex.IsMatch(bg, "^#[0-9a-f]{6}$")) bg = "white";
+        return new UserImage(file!, Num("size", 1, 0.5, 2), Num("x", 0, -50, 50), Num("y", 0, -50, 50), bg,
+            im.TryGetProperty("fill", out var fl) && fl.ValueKind == JsonValueKind.True);
+    }
 }
 
 sealed class ButtonAction
@@ -305,14 +333,16 @@ sealed class DeckStore
             if (System.Text.Json.Nodes.JsonNode.Parse(ReadWithRetry(Paths.Deck), documentOptions: opts) is not System.Text.Json.Nodes.JsonObject root)
                 return "deck.json can't be read";
             if (root["dock"] is not System.Text.Json.Nodes.JsonObject dock) root["dock"] = dock = new System.Text.Json.Nodes.JsonObject();
-            if (dock["pinned"] is not System.Text.Json.Nodes.JsonArray pinned) dock["pinned"] = pinned = new System.Text.Json.Nodes.JsonArray("claude");
+            if (dock["pinned"] is not System.Text.Json.Nodes.JsonArray pinned) dock["pinned"] = pinned = new System.Text.Json.Nodes.JsonArray("claude", "codex");
             int Index(string what) { for (int i = 0; i < pinned.Count; i++) if (pinned[i]?.ToJsonString() == what) return i; return -1; }
 
-            if (cmd == "pin" && id == "claude")
+            if (cmd == "pin" && id is "claude" or "codex")
             {
-                if (Index("\"claude\"") >= 0) return null;
+                if (Index($"\"{id}\"") >= 0) return null;
                 if (pinned.Count >= Deck.MaxPinned) return "The dock is full";
-                pinned.Insert(0, "claude");
+                // Claude and Codex sit at the top of the dock, Claude first.
+                int at = id == "codex" && Index("\"claude\"") is var ci && ci >= 0 ? ci + 1 : 0;
+                pinned.Insert(at, id);
             }
             else if (cmd == "pin" && id != null)
             {
@@ -327,9 +357,9 @@ sealed class DeckStore
                 if (pinned.Count >= Deck.MaxPinned) return "The dock is full";
                 pinned.Add(copy);
             }
-            else if (cmd == "unpin" && id == "claude")
+            else if (cmd == "unpin" && id is "claude" or "codex")
             {
-                int i = Index("\"claude\"");
+                int i = Index($"\"{id}\"");
                 if (i < 0) return null;
                 pinned.RemoveAt(i);
             }

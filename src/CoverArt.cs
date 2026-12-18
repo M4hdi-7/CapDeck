@@ -5,11 +5,12 @@ namespace CapDeck;
 
 /// <summary>
 /// Spotify hands Windows a 300x300 thumbnail with black bars around the real cover.
-/// This trims uniform black borders, crops to a centred square and re-encodes a small JPEG.
+/// This trims uniform black borders, crops to a centred square and re-encodes it as a JPEG of at most 1200 x 1200.
 /// </summary>
 static class CoverArt
 {
-    const int OutputSize = 240;      // the phone shows it at 62pt, so 124px on a 2x screen; 240 leaves headroom
+    const int OutputSize = 1200;     // the Full art player shows it about 400pt tall, so 1200px on a 3x screen
+    const int SmallSize = 240;       // the dock and the keycap card show it at 62pt or less
     const int DarkLevel = 20;        // a pixel this dark (every channel) counts as border
     const double DarkShare = 0.97;   // a row or column this dark counts as border
     const double MaxTrim = 0.25;     // never trim more than a quarter from a side
@@ -51,27 +52,56 @@ static class CoverArt
             for (int y = 0; y < side; y++)
                 System.Buffer.BlockCopy(px, ((y0 + y) * w + x0) * 4, square, y * side * 4, side * 4);
 
-            using var dst = new InMemoryRandomAccessStream();
-            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, dst);
-            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)side, (uint)side, 96, 96, square);
-            if (side > OutputSize)
-            {
-                encoder.BitmapTransform.ScaledWidth = OutputSize;
-                encoder.BitmapTransform.ScaledHeight = OutputSize;
-                encoder.BitmapTransform.InterpolationMode = BitmapInterpolationMode.Fant;
-            }
-            await encoder.FlushAsync();
-
-            dst.Seek(0);
-            using var ms = new MemoryStream((int)dst.Size);
-            using (var r = dst.AsStreamForRead()) await r.CopyToAsync(ms);
-            return ms.ToArray();
+            return await Jpeg(square, side, side, Math.Min(side, OutputSize));
         }
         catch (Exception ex)
         {
             Log.Write("Cover clean-up failed, sending it as-is: " + ex.Message);
             return null;
         }
+    }
+
+    /// <summary>A small copy of a cover, for the dock and the keycap card, so the phone doesn't decode a large picture there.</summary>
+    public static async Task<byte[]?> Small(byte[] input)
+    {
+        try
+        {
+            using var src = new MemoryStream(input, writable: false).AsRandomAccessStream();
+            var decoder = await BitmapDecoder.CreateAsync(src);
+            int w = (int)decoder.PixelWidth, h = (int)decoder.PixelHeight;
+            if (w <= SmallSize && h <= SmallSize) return input;
+            var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, new BitmapTransform(),
+                ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
+            int side = Math.Min(w, h);
+            double k = (double)SmallSize / side;
+            return await Jpeg(data.DetachPixelData(), w, h, SmallSize, (int)Math.Round(w * k), (int)Math.Round(h * k));
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Small cover failed: " + ex.Message);
+            return null;
+        }
+    }
+
+    static Task<byte[]> Jpeg(byte[] px, int w, int h, int size) => Jpeg(px, w, h, size, size, size);
+
+    static async Task<byte[]> Jpeg(byte[] px, int w, int h, int size, int outW, int outH)
+    {
+        using var dst = new InMemoryRandomAccessStream();
+        var quality = new BitmapPropertySet { { "ImageQuality", new BitmapTypedValue(0.9f, global::Windows.Foundation.PropertyType.Single) } };
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, dst, quality);
+        encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)w, (uint)h, 96, 96, px);
+        if (outW != w || outH != h)
+        {
+            encoder.BitmapTransform.ScaledWidth = (uint)outW;
+            encoder.BitmapTransform.ScaledHeight = (uint)outH;
+            encoder.BitmapTransform.InterpolationMode = BitmapInterpolationMode.Fant;
+        }
+        await encoder.FlushAsync();
+        dst.Seek(0);
+        using var ms = new MemoryStream((int)dst.Size);
+        using (var r = dst.AsStreamForRead()) await r.CopyToAsync(ms);
+        return ms.ToArray();
     }
 
     static bool Dark(byte[] px, int i) => px[i] < DarkLevel && px[i + 1] < DarkLevel && px[i + 2] < DarkLevel;

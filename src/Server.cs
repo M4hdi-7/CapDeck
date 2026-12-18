@@ -18,6 +18,8 @@ sealed class Server
     readonly DeckStore _store;
     readonly Media _media;
     readonly Claude _claude;
+    readonly Codex _codex;
+    Timer? _codexDebounce;
     readonly CancellationTokenSource _cts = new();
     Timer? _claudeDebounce;
     readonly List<Client> _clients = new();
@@ -175,13 +177,23 @@ sealed class Server
         _devicesDebounce.Change(300, Timeout.Infinite);
     }
 
-    public Server(Settings settings, DeckStore store, Media media, Claude claude)
+    public Server(Settings settings, DeckStore store, Media media, Claude claude, Codex codex)
     {
         _settings = settings;
         _store = store;
         _media = media;
         _claude = claude;
+        _codex = codex;
     }
+
+    /// <summary>Codex wrote to its logs. Sent at most every 200 ms.</summary>
+    public void OnCodexChanged()
+    {
+        _codexDebounce ??= new Timer(_ => { if (ClientCount > 0) Broadcast(CodexJson()); });
+        _codexDebounce.Change(200, Timeout.Infinite);
+    }
+
+    string CodexJson() => Json(j => _codex.WriteJson(j));
 
     /// <summary>Claude's state changed. Tool calls can come in bursts, so send at most every 150 ms.</summary>
     public void OnClaudeChanged()
@@ -348,8 +360,8 @@ sealed class Server
             default:
                 if (r.Path.StartsWith("/art/", StringComparison.Ordinal))
                 {
-                    // Cover art is addressed by its hash, so the phone can cache it forever.
-                    var art = _media.ArtById(r.Path[5..]);
+                    // Cover art is addressed by its hash, so the phone can cache it forever. ?s=1: the small copy.
+                    var art = r.Query("s") == "1" ? await _media.SmallArtById(r.Path[5..]) : _media.ArtById(r.Path[5..]);
                     if (art != null)
                     {
                         body = art;
@@ -502,6 +514,7 @@ sealed class Server
             await client.Send(HelloJson());
             await client.Send(MediaJson());
             await client.Send(ClaudeJson());
+            await client.Send(CodexJson());
             await client.Send(GameJson());
             await client.Send(PcJson());
             if (_store.Current.FollowsApps) await client.Send(FocusJson());
@@ -773,13 +786,14 @@ sealed class Server
             j.WriteBoolean("clickSound", d.ClickSound);
             j.WriteString("theme", d.Theme);
             j.WriteBoolean("claude", _settings.ClaudePanel);
+            j.WriteBoolean("codex", _settings.CodexPanel);
             j.WriteStartObject("dock");
             j.WriteBoolean("apps", d.DockApps);
             j.WriteNumber("max", d.DockMax);
             j.WriteStartArray("pinned");
             foreach (var o in d.DockOrder)
             {
-                if (o == "claude") j.WriteStringValue("claude");
+                if (o is "claude" or "codex") j.WriteStringValue(o);
                 else if (d.Find(o) is { } db) WriteButton(j, db);
             }
             j.WriteEndArray();
@@ -817,6 +831,16 @@ sealed class Server
         j.WriteString("label", b.Label);
         if (b.IconUrl != null) j.WriteString("img", b.IconUrl);
         else if (b.Icon != null && b.Icon != "app") j.WriteString("icon", b.Icon);
+        if (b.Image is { } im)
+        {
+            j.WriteStartObject("uimg");
+            j.WriteNumber("size", im.Size);
+            j.WriteNumber("x", im.X);
+            j.WriteNumber("y", im.Y);
+            j.WriteString("bg", im.Bg);
+            j.WriteBoolean("fill", im.Fill);
+            j.WriteEndObject();
+        }
         if (b.Cap != null) j.WriteString("cap", b.Cap);
         j.WriteBoolean("app", b.ProcessName != null);
         // The app's process, so the dock shows an app once even when two keys open it.

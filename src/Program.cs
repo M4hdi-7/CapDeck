@@ -33,9 +33,11 @@ static class Program
         Spotify.Init(settings.Port);
         ClaudeSetup.Port = settings.Port;
         var claude = new Claude();
-        var server = new Server(settings, store, media, claude);
+        using var codex = new Codex();
+        var server = new Server(settings, store, media, claude, codex);
         media.Changed += server.OnMediaChanged;
         claude.Changed += server.OnClaudeChanged;
+        codex.Changed += server.OnCodexChanged;
         try
         {
             server.Start();
@@ -79,6 +81,11 @@ static class Program
                 settings.SetClaudePanel(!settings.ClaudePanel);
                 server.BroadcastDeck();
             }, Checked: settings.ClaudePanel),
+            new("Show Codex panel on phone", () =>
+            {
+                settings.SetCodexPanel(!settings.CodexPanel);
+                server.BroadcastDeck();
+            }, Checked: settings.CodexPanel),
             Spotify.IsConnected
                 ? new("Disconnect Spotify", Spotify.Disconnect)
                 : new("Connect Spotify (for the queue)", () =>
@@ -113,6 +120,7 @@ static class Program
         server.CopyToClipboard = text => tray.Invoke(() => tray.CopyText(text));
         Audio.Watch(server.OnAudioDevicesChanged);
         _ = media.StartAsync();
+        _ = Task.Run(codex.Start); // the first read of Codex's logs can take a moment
 
         if (startupError != null)
             tray.Balloon("deck.json has a problem", startupError);

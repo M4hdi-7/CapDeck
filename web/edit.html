@@ -88,6 +88,39 @@ aside h3{margin:0 0 14px;font-size:16px}
 .dopt{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;font-weight:600}
 .dopt select{height:32px;border:1px solid #d6d9de;border-radius:8px;padding:0 8px;background:#fff}
 .dopt input{width:18px;height:18px;margin:0;accent-color:#ff8a1f}
+.seg{display:flex;border:1px solid #d6d9de;border-radius:8px;overflow:hidden}
+.seg button{flex:1;height:32px;font-size:13px;font-weight:600;color:#4b5058;background:#fff}
+.seg button+button{border-left:1px solid #d6d9de}
+.seg button[aria-pressed=true]{background:#1d1f23;color:#fff}
+.seg button:disabled{color:#b4b8bf;cursor:default}
+.upick{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 10px;border:1.5px dashed #c9ccd2;border-radius:10px;font-size:12.5px;color:#6b7078}
+.upick.over{border-color:#ff8a1f;background:#fff7ef}
+.upick b{display:block;color:#1d1f23}
+.upick .gbtn{margin-left:auto}
+.uprev{display:flex;gap:12px;margin-top:10px}
+.uprev>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 8px;border-radius:12px;font-size:11.5px;color:#9aa0a8}
+.uprev .pk{background:linear-gradient(180deg,#222326,#161719)}
+#udrag{display:block}
+.uprev .pd{background:linear-gradient(135deg,#e6dccf 0%,#b9afa6 55%,#8f9ab0 100%);color:#3c3c43}
+.ut{position:relative;display:block;overflow:hidden;flex:none}
+.ut img{position:absolute;display:block;max-width:none;transform:translate(-50%,-50%);pointer-events:none;-webkit-user-drag:none}
+.ut.bare{overflow:visible}
+.ut.kc{width:46px;height:46px;border-radius:11px;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ut.dr{width:84px;height:84px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:grab;touch-action:none}
+.ut.dr.drag{cursor:grabbing}
+.ut.bare.kc,.ut.bare.dr{box-shadow:none}
+.k .ut.kc{width:34px;height:34px;border-radius:8px}
+.drow .dfc .ut{width:26px;height:26px;border-radius:7px;box-shadow:none}
+.urng{display:flex;align-items:center;gap:10px}
+.urng input{flex:1;height:auto!important;padding:0!important;border:0!important;accent-color:#ff8a1f}
+.urng span{min-width:40px;text-align:right;font-weight:600;font-size:12.5px}
+.ubg{display:flex;gap:8px;align-items:center}
+.ubg button{width:28px;height:28px;border-radius:7px;border:1px solid #d6d9de}
+.ubg button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d1f23}
+.ubg label{position:relative;width:28px;height:28px;border-radius:7px;border:1px solid #d6d9de;background:conic-gradient(#f43,#fc3,#3c6,#39f,#a4f,#f43);cursor:pointer;overflow:hidden}
+.ubg label.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #1d1f23}
+.ubg input{position:absolute;inset:0;opacity:0;width:100%!important;height:100%!important;cursor:pointer}
+.drow .dfc.cx{background:radial-gradient(85% 85% at 34% 26%,#cfcbff,#7d76ff 45%,#4536d4);border-radius:8px}
 .autobar select{height:32px;border:1px solid #d6d9de;border-radius:8px;padding:0 8px;background:#fff;max-width:220px}
 </style>
 </head>
@@ -246,8 +279,16 @@ aside h3{margin:0 0 14px;font-size:16px}
 
   // ---------- rendering ----------
   function iconSource(a) { return a && (a.path || a.aumid) || ''; }
+  // The user's own picture, drawn the way the phone draws it: size, place (percent of the tile), background, fill.
+  function imgBg(im) { return im.bg === 'none' ? 'transparent' : im.bg === 'black' ? '#000' : im.bg === 'white' || !im.bg ? '#fff' : im.bg; }
+  function imgTile(im, cls) {
+    var w = ((im.fill ? 100 : 74) * (im.size || 1)).toFixed(1) + '%';
+    return '<span class="ut ' + cls + (im.bg === 'none' ? ' bare' : '') + '" style="background:' + imgBg(im) + '"><img src="/icons/' + esc(im.file) + '" alt="" draggable="false" style="width:' + w + ';height:' + w +
+      ';left:' + (50 + (im.x || 0)) + '%;top:' + (50 + (im.y || 0)) + '%;object-fit:' + (im.fill ? 'cover' : 'contain') + '"></span>';
+  }
   function face(b) {
     var a = b.action || {};
+    if (b.image && b.image.file) return imgTile(b.image, 'kc');
     if ((b.icon === 'app' || (!b.icon && a.type === 'app')) && iconSource(a)) return '<img src="/appicon?s=' + encodeURIComponent(iconSource(a)) + '" alt="">';
     if (b.icon && GLYPH[b.icon]) return ic(b.icon);
     if (b.icon && b.icon !== 'app') return '<span class="em">' + esc(b.icon) + '</span>';
@@ -341,6 +382,7 @@ aside h3{margin:0 0 14px;font-size:16px}
         html += '<div class="fld"><label for="media">Key</label><select id="media">' + Object.keys(MEDIA).map(function (m) { return '<option value="' + m + '"' + (a.keys === m ? ' selected' : '') + '>' + MEDIA[m] + '</option>'; }).join('') + '</select></div>';
       }
       html += '<div class="fld"><label for="label">Label</label><input id="label" value="' + esc(b.label) + '"></div>' +
+        iconHtml(b, current) +
         '<div class="fld"><label>Colour</label><div class="sw">' +
         [['', 'Normal', '#a9acb0'], ['orange', 'Orange', '#f27a0c'], ['red', 'Red', '#dc2626']].map(function (c) {
           var on = (b.cap === 'orange' || b.cap === 'red' ? b.cap : '') === c[0];
@@ -353,24 +395,151 @@ aside h3{margin:0 0 14px;font-size:16px}
     if (current === 'app') renderApps();
   }
 
+  // ---------- a key's icon: the app's own, a symbol, or the user's picture ----------
+  function iconHtml(b, current) {
+    var mode = b.image && b.image.file ? 'image' : current === 'app' && (b.icon === 'app' || !b.icon) ? 'app' : 'symbol';
+    var h = '<div class="fld"><label>Icon</label><div class="seg" role="group" aria-label="Icon">' +
+      '<button data-icon="app" aria-pressed="' + (mode === 'app') + '"' + (current === 'app' ? '' : ' disabled title="Only for app keys"') + '>App</button>' +
+      '<button data-icon="symbol" aria-pressed="' + (mode === 'symbol') + '">Symbol</button>' +
+      '<button data-icon="image" aria-pressed="' + (mode === 'image') + '">Image</button></div>';
+    if (mode === 'image' || ST.picking) {
+      var im = b.image;
+      h += '<div class="upick" id="udrop">' + (im ? imgTile(im, 'kc') : '') + '<div><b>' + (im ? 'Your picture' : 'Choose a picture') + '</b>PNG, JPG, SVG, ICO or WebP</div>' +
+        '<button class="gbtn" id="upick">' + (im ? 'Change…' : 'Choose…') + '</button></div><input type="file" id="ufile" accept="image/*,.ico,.svg" hidden>';
+      if (im) {
+        var bg = im.bg || 'white', custom = /^#/.test(bg);
+        h += '<div class="uprev"><div class="pk">' + imgTile(im, 'kc') + 'Keycaps</div><div class="pd"><span id="udrag">' + imgTile(im, 'dr') + '</span>Drive · drag to move</div></div>' +
+          '</div><div class="fld"><label for="usize">Size</label><div class="urng"><input type="range" id="usize" min="50" max="200" step="1" value="' + Math.round((im.size || 1) * 100) + '"><span id="usizev">' + Math.round((im.size || 1) * 100) + '%</span></div></div>' +
+          '<div class="fld"><label>Background</label><div class="ubg">' +
+          [['white', '#fff', 'White'], ['none', 'repeating-conic-gradient(#e3e5e8 0 25%,#fff 0 50%) 0 0/10px 10px', 'None'], ['black', '#1d1f23', 'Black']].map(function (c) {
+            return '<button data-ubg="' + c[0] + '" aria-label="' + c[2] + '" title="' + c[2] + '" aria-pressed="' + (bg === c[0]) + '" style="background:' + c[1] + '"></button>';
+          }).join('') +
+          '<label class="' + (custom ? 'on' : '') + '" title="Pick a colour"' + (custom ? ' style="background:' + esc(bg) + '"' : '') + '><input type="color" id="ucolor" value="' + (custom ? esc(bg) : '#ff8a1f') + '" aria-label="Pick a colour"></label></div></div>' +
+          '<div class="fld"><label>Fill</label><div class="seg" role="group" aria-label="Fill"><button data-ufill="0" aria-pressed="' + !im.fill + '">Fit inside</button><button data-ufill="1" aria-pressed="' + !!im.fill + '">Fill the tile</button></div></div>' +
+          '<div class="fld"><button class="gbtn" id="ureset" style="width:100%">Reset size and position</button>';
+      }
+    }
+    return h + '</div>';
+  }
+  function setIconMode(mode) {
+    var b = slots(page())[ST.sel];
+    if (!b) return;
+    if (mode === 'image') {
+      ST.picking = true;
+      if (b.image) { renderSide(); return; }
+      renderSide(); $('ufile').click(); return;
+    }
+    ST.picking = false;
+    setKey(function (bs) {
+      var k = bs[ST.sel], kd = kind(kindOf(k.action));
+      delete k.image; // the picture stays in the icons folder, so Undo can bring it back
+      if (mode === 'app') k.icon = 'app';
+      // An app key's symbol is the first letter of its name, on a plain tile; other keys go back to their own symbol.
+      else k.icon = kd && kd[4] !== 'app' ? kd[4] : (k.label || '?').charAt(0).toUpperCase();
+    }, true);
+  }
+  // A picture from the laptop, shrunk to at most 256 x 256 and turned into a PNG here (so SVG, ICO and big photos all
+  // arrive the same), then kept by CapDeck in its icons folder.
+  function addPicture(file) {
+    setStatus('Adding picture…');
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth || 256, h = img.naturalHeight || 256, k = Math.min(1, 256 / Math.max(w, h));
+      if (!img.naturalWidth) { w = h = 256; k = 1; } // an SVG without a size
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+      var cx = cv.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (blob) {
+        if (!blob) { setStatus('That picture couldn\'t be used', true); return; }
+        fetch('/api/icon', { method: 'POST', headers: { 'Content-Type': 'image/png', 'X-CapDeck': '1' }, body: blob })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok) { setStatus(res.j.error || 'That picture couldn\'t be used', true); return; }
+            ST.picking = false;
+            setKey(function (bs) {
+              var k2 = bs[ST.sel], old = k2.image || {};
+              k2.image = { file: res.j.file, size: old.size || 1, x: old.x || 0, y: old.y || 0, bg: old.bg || 'white', fill: !!old.fill };
+            }, true);
+          })
+          .catch(function () { setStatus('CapDeck isn\'t running', true); });
+      }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); setStatus('That file isn\'t a picture the browser can open', true); };
+    img.src = url;
+  }
+  // Picture settings: a tap is one change (with Undo); a drag (the slider, moving it in the preview) is one change too,
+  // drawn live while it moves and saved when it ends.
+  function imgSet(fn, immediate) { setKey(function (bs) { var k = bs[ST.sel]; if (k && k.image) fn(k.image); }, immediate); }
+  var liveStarted = false;
+  function imgLive(fn) {
+    var k = slots(page())[ST.sel];
+    if (!k || !k.image) return;
+    if (!liveStarted) { history.push(clone(deck)); if (history.length > 50) history.shift(); $('undo').disabled = false; liveStarted = true; }
+    fn(k.image);
+    page().buttons = slots(page()).map(function (x, i) { return i === ST.sel ? k : x; });
+    // Redraw only the pictures, so the slider or the drag keeps going.
+    var im = k.image;
+    document.querySelectorAll('.ut').forEach(function (t) {
+      var w = ((im.fill ? 100 : 74) * (im.size || 1)).toFixed(1) + '%', g = t.querySelector('img');
+      if (!g || g.getAttribute('src') !== '/icons/' + im.file) return;
+      g.style.width = w; g.style.height = w; g.style.left = (50 + (im.x || 0)) + '%'; g.style.top = (50 + (im.y || 0)) + '%';
+    });
+    var sv = $('usizev'); if (sv) sv.textContent = Math.round((im.size || 1) * 100) + '%';
+    clearTimeout(saveTimer); setStatus('Saving…');
+  }
+  function imgDone() { if (!liveStarted) return; liveStarted = false; scheduleSave(300); render(); }
+  var udrag = null;
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest('#udrag .ut');
+    if (!t) return;
+    var k = slots(page())[ST.sel];
+    if (!k || !k.image) return;
+    e.preventDefault();
+    t.setPointerCapture(e.pointerId);
+    t.classList.add('drag');
+    udrag = { el: t, x: e.clientX, y: e.clientY, ox: k.image.x || 0, oy: k.image.y || 0, w: t.getBoundingClientRect().width };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!udrag) return;
+    var clamp = function (v) { return Math.max(-50, Math.min(50, Math.round(v))); };
+    var nx = clamp(udrag.ox + (e.clientX - udrag.x) / udrag.w * 100), ny = clamp(udrag.oy + (e.clientY - udrag.y) / udrag.w * 100);
+    imgLive(function (im) { im.x = nx; im.y = ny; });
+  });
+  function endDrag() { if (!udrag) return; udrag.el.classList.remove('drag'); udrag = null; imgDone(); }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  // Dropping a picture file on the picker works too.
+  document.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('#udrop'); if (d && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) { e.preventDefault(); d.classList.add('over'); } });
+  document.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('#udrop'); if (d) d.classList.remove('over'); });
+  document.addEventListener('drop', function (e) {
+    var d = e.target.closest && e.target.closest('#udrop');
+    if (!d || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault(); d.classList.remove('over');
+    addPicture(e.dataTransfer.files[0]);
+  });
+
   // ---------- the dock (Drive look) ----------
   // Pinned keys are copies, so moving keys around the pages doesn't change the dock. The phone can change it too
   // (hold the dock); this page then picks up its version before saving, unless the dock was changed here.
   var MAXPIN = 4;
   function dock() {
     if (!deck.dock) deck.dock = {};
-    if (!deck.dock.pinned) deck.dock.pinned = ['claude'];
+    if (!deck.dock.pinned) deck.dock.pinned = ['claude', 'codex'];
     return deck.dock;
   }
   function samekey(a, b) { return !!a && !!b && JSON.stringify(a) === JSON.stringify(b); }
   function dockHtml(sel) {
-    var d = deck.dock || {}, pinned = d.pinned || ['claude'], apps = d.apps !== false, max = d.max || 3;
+    var d = deck.dock || {}, pinned = d.pinned || ['claude', 'codex'], apps = d.apps !== false, max = d.max || 3;
     var canPin = sel && complete(sel) && (sel.action || {}).type !== 'stat';
     var already = canPin && pinned.some(function (p) { return samekey(p, sel); });
     var h = '<section class="dock" aria-label="Dock"><h4>Dock</h4><p class="note">In the Drive look, on the left of the phone. You can also hold the dock on the phone to change it.</p>' +
       '<div class="drow"><span class="dfc np">' + ic('note') + '</span>Now playing<small>always first</small></div>';
     pinned.forEach(function (p, i) {
       if (p === 'claude') h += '<div class="drow"><span class="dfc cl"></span>Claude<button class="x" data-unpin="' + i + '" aria-label="Remove Claude from the dock">✕</button></div>';
+      else if (p === 'codex') h += '<div class="drow"><span class="dfc cx"></span>Codex<button class="x" data-unpin="' + i + '" aria-label="Remove Codex from the dock">✕</button></div>';
       else if (p && typeof p === 'object') h += '<div class="drow"><span class="dfc">' + face(p) + '</span>' + esc(p.label || 'Key') + '<button class="x" data-unpin="' + i + '" aria-label="Remove ' + esc(p.label) + ' from the dock">✕</button></div>';
     });
     var full = pinned.length >= MAXPIN;
@@ -379,6 +548,7 @@ aside h3{margin:0 0 14px;font-size:16px}
         (!canPin ? (sel ? 'Live tiles and unfinished keys can’t be pinned' : 'Select a key to pin it') : already ? '“' + esc(sel.label) + '” is in the dock' : full ? 'The dock is full (' + MAXPIN + ' pinned)' : '+ Pin “' + esc(sel.label) + '” to the dock') + '</button>';
     }
     if (pinned.indexOf('claude') < 0 && !full) h += '<button class="dadd" data-pinclaude="1">+ Claude</button>';
+    if (pinned.indexOf('codex') < 0 && !full) h += '<button class="dadd" data-pincodex="1">+ Codex</button>';
     h += '<label class="dopt">Show apps open on the laptop<input type="checkbox" id="dockapps"' + (apps ? ' checked' : '') + '></label>' +
       '<label class="dopt">At most<select id="dockmax"' + (apps ? '' : ' disabled') + '>' + [2, 3, 4].map(function (n) { return '<option' + (n === max ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
       '<p class="note">Open apps are the deck\'s app keys running on the laptop, newest first, as many as fit.</p></section>';
@@ -435,7 +605,7 @@ aside h3{margin:0 0 14px;font-size:16px}
       change(function () { deck.pages.splice(ST.page, 1); ST.page = Math.max(0, ST.page - 1); ST.sel = 0; }, true);
       return;
     }
-    if (t.dataset.i !== undefined) { ST.sel = +t.dataset.i; ST.q = ''; ST.recording = false; render(); return; }
+    if (t.dataset.i !== undefined) { ST.sel = +t.dataset.i; ST.q = ''; ST.recording = false; ST.picking = false; render(); return; }
     if (t.dataset.app !== undefined) {
       var x = apps[+t.dataset.app];
       setKey(function (b) {
@@ -452,6 +622,12 @@ aside h3{margin:0 0 14px;font-size:16px}
     if (t.dataset.unpin !== undefined) { var di = +t.dataset.unpin; changeDock(function (d) { d.pinned.splice(di, 1); }); return; }
     if (t.dataset.pindock) { var sk = JSON.parse(JSON.stringify(slots(page())[ST.sel])); changeDock(function (d) { if (d.pinned.length < MAXPIN) d.pinned.push(sk); }); return; }
     if (t.dataset.pinclaude) { changeDock(function (d) { if (d.pinned.indexOf('claude') < 0) d.pinned.unshift('claude'); }); return; }
+    if (t.dataset.pincodex) { changeDock(function (d) { if (d.pinned.indexOf('codex') < 0) d.pinned.splice(d.pinned.indexOf('claude') + 1, 0, 'codex'); }); return; }
+    if (t.dataset.icon) { setIconMode(t.dataset.icon); return; }
+    if (t.id === 'upick') { $('ufile').click(); return; }
+    if (t.dataset.ubg !== undefined) { imgSet(function (im) { im.bg = t.dataset.ubg; }, true); return; }
+    if (t.dataset.ufill !== undefined) { imgSet(function (im) { im.fill = t.dataset.ufill === '1'; }, true); return; }
+    if (t.id === 'ureset') { imgSet(function (im) { im.size = 1; im.x = 0; im.y = 0; }, true); return; }
     if (t.id === 'record') { ST.recording = !ST.recording; renderSide(); if (ST.recording) $('keys').focus(); return; }
   });
 
@@ -467,6 +643,9 @@ aside h3{margin:0 0 14px;font-size:16px}
       }, true);
       ST.q = '';
     }
+    if (e.target.id === 'ufile' && e.target.files && e.target.files[0]) { addPicture(e.target.files[0]); e.target.value = ''; return; }
+    if (e.target.id === 'ucolor') { var col = e.target.value; imgSet(function (im) { im.bg = col; }, true); return; }
+    if (e.target.id === 'usize') { imgDone(); return; }
     if (e.target.id === 'dockapps') { var on2 = e.target.checked; changeDock(function (d) { d.apps = on2; }); return; }
     if (e.target.id === 'dockmax') { var mx = +e.target.value; changeDock(function (d) { d.max = mx; }); return; }
     if (e.target.id === 'duringcall') {
@@ -490,6 +669,7 @@ aside h3{margin:0 0 14px;font-size:16px}
   document.addEventListener('input', function (e) {
     var id = e.target.id, v = e.target.value;
     if (id === 'q') { ST.q = v; renderApps(); return; }
+    if (id === 'usize') { imgLive(function (im) { im.size = +v / 100; }); return; }
     if (id === 'pname') { change(function () { page().name = v; }); var pn = $('pname'); pn.focus(); pn.setSelectionRange(v.length, v.length); return; }
     if (id === 'label') { setKey(function (b) { b[ST.sel].label = v; }); $('label').focus(); $('label').setSelectionRange(v.length, v.length); return; }
     if (id === 'target') { setKey(function (b) { b[ST.sel].action.target = v.trim(); }); var t = $('target'); t.focus(); t.setSelectionRange(v.length, v.length); return; }

@@ -55,6 +55,14 @@ A soft chime plays when Claude needs you or finishes (it follows the key-click s
 
 The two bars show your **plan usage**: the 5-hour window and the week, with reset times. They turn red past 80%. They refresh when Claude finishes and every 5 minutes while the phone is connected.
 
+### Codex card
+
+The same card for OpenAI's **Codex** (the CLI or the VS Code extension): **Working** with what it's doing ("Shell: npm test", "Editing files"), **Needs you** when it asks for approval, **Done** with how long the run took. The usage shows the 5-hour window and the week; plans with a weekly limit only get one bar (one ring in Drive).
+
+CapDeck reads the session logs Codex keeps on the laptop (`~/.codex/sessions`, or `CODEX_HOME` if you set it). There's nothing to connect: the card fills in the next time Codex runs. The numbers are the ones Codex last reported, so they update while Codex is in use.
+
+With **both** cards on, the keycap themes show one card with a **Claude | Codex** switch: tap to change, and it flips by itself to the one that starts working or needs you. Drive's dashboard shows both cards, and Up next moves into the big player.
+
 ### Default keys
 
 | Main | Meeting | Tools |
@@ -109,10 +117,11 @@ Four looks. The **Theme** key (Tools) opens a picker; the pick is kept on that p
   - A **glass dock** on the left shows:
     - the time and the date; a red tag appears under them only when the laptop is offline or its battery is low
     - the song playing (tap to open the player)
-    - what you pinned: **Spark** (Claude as a little character: it looks around while Claude works, hops with a red badge when Claude needs you, smiles when done, sleeps when idle; tap it for the dashboard) and any keys
+    - what you pinned: **Spark** (Claude as a little character: it looks around while Claude works, hops with a red badge when Claude needs you, smiles when done, sleeps when idle; tap it for the dashboard), **Nib** (Codex, an indigo keycap with a `>_` prompt, doing the same for Codex) and any keys
     - below a thin line, the deck's apps that are **open on the laptop**, newest first, as many as fit (tap one to bring it to the front)
     - a button that switches between the **home screen** (your keys as rounded app icons, pages as dots: swipe or tap a dot) and the **dashboard** (the song card, the Claude card and Up next, or the laptop's clock and battery). On the song card a long title scrolls slowly round so you can read all of it; tap the cover or the title for the big player.
   - The **big player** takes its background from the album's colours. It has a scrubber you can drag, shuffle / repeat / like, a volume pop-up and Up next behind the list button.
+  - **Music style:** the Theme sheet has **Music → Classic | Full art** while Drive is picked. **Full art** gives the big player the whole screen: the dock slides away and the cover runs from the left edge. Swipe right from the left edge to bring the dock back, swipe left on it to hide it again (each phone remembers). The cover melts into a blur of itself; the title, scrubber, keys, volume, shuffle, the audio output (tap to switch) and Up next sit on the right. Close it with the round ⌄ button on the cover or a swipe down on the cover. The dashboard's song card gets the same look. Like the theme, each phone keeps its own pick.
   - **Hold the dock** to change it: the items jiggle, **−** takes one off, **+** on a key (or on an open app) pins it, and the bar at the top switches **Open apps** on or off and sets **at most 2, 3 or 4**. **Done** (or the home button) finishes. Up to 4 pinned items.
   - The numpad has flat calculator keys, like Apple's Calculator.
   - The dock is drawn with WebGL. Without it, a frosted dock is drawn instead.
@@ -120,6 +129,8 @@ Four looks. The **Theme** key (Tools) opens a picker; the pick is kept on that p
 - **Drive Dark:** Drive at night, with a graphite wallpaper and dark glass.
 
 All themes fill the screen edge to edge; keys and cards stay clear of the island, the corners and the home bar.
+
+CapDeck is always landscape: on a phone held upright the deck is drawn sideways, so tip the phone to the left and it's the right way up, even with rotation lock on.
 
 ---
 
@@ -139,6 +150,7 @@ CapDeck has no window. Its orange icon sits in the system tray; **right-click** 
 | Open data folder | `%APPDATA%\CapDeck` |
 | Connect / Disconnect Claude Code | Adds or removes CapDeck's hooks in Claude Code's settings (see §5) |
 | Show Claude panel on phone | Checkmark = the phone shows the Claude card. Untick it if you don't use Claude Code: the music player gets the room. By default it's on only if Claude Code is installed on this PC |
+| Show Codex panel on phone | The same for the Codex card. By default it's on only if Codex is installed on this PC (a `.codex` folder in your user folder) |
 | Start with Windows | Checkmark = starts when you sign in |
 | Exit CapDeck | Stops it |
 
@@ -157,7 +169,7 @@ Tray menu → **Pair a phone (QR code)…**, then pick **iPhone** or **Android**
 2. **Share → Add to Home Screen**, then open CapDeck from the new icon so it runs full screen.
 3. **Settings → Display & Brightness → Auto-Lock → Never**, and keep it on a charger.
 4. Optional: **Settings → Accessibility → Guided Access** to keep the phone locked to CapDeck.
-5. Turn the phone sideways.
+5. Turn the phone sideways (if it stays upright, the deck is drawn sideways anyway).
 
 **Android**
 1. Scan the code with the camera or Google Lens (same Wi-Fi as the laptop) and open the link in **Chrome**.
@@ -181,11 +193,12 @@ When CapDeck is updated, the phone reloads itself the next time it connects.
 Tray → **Customize deck…** opens the editor in your browser (it only works on the laptop itself).
 
 - **Pages:** the tabs at the top. **+ Page** adds one (a page of keys, or a Numpad). Above the keys: rename the page, move it left or right, or delete it (click twice).
-- **Keys:** click a key to change it, or an empty slot to add one. In the side panel choose **What it does** (an app from the list of everything installed, a website, a folder or file, a keyboard shortcut you can **Record**, a media key, lock, display off, Mic, Raise hand, Leave, Type on PC, Game mode, Theme), then the **Label** and **Colour**. **Remove key** empties the slot.
+- **Keys:** click a key to change it, or an empty slot to add one. In the side panel choose **What it does** (an app from the list of everything installed, a website, a folder or file, a keyboard shortcut you can **Record**, a media key, lock, display off, Mic, Raise hand, Leave, Type on PC, Game mode, Theme), then the **Label**, the **Icon** and the **Colour**. **Remove key** empties the slot.
+- **Icon:** **App** (the app's own icon, for app keys), **Symbol** (a glyph or a short text), or **Image**: choose a picture (PNG, JPG, SVG, ICO or WebP) or drop it on the panel. Then set its **Size**, drag it in the Drive preview to move it, pick a **Background** (white, clear, black or any colour) and **Fit inside** or **Fill the tile**. **Reset size and position** puts it back in the middle. Pictures are shrunk to 256 × 256 and kept in `%APPDATA%\CapDeck\icons`.
 - **Live info** keys show a live number: CPU (with a short history line), RAM, battery, disk free space, network speed, or a clock. They turn amber, then red, when a number needs attention, and a tap opens Task Manager or the matching Settings page. The laptop only measures while such a key is on screen.
 - **Show this page by itself** (under the page name): tick **During a Teams call**, and/or pick apps from **When an app is in front…** (the list shows apps that are open right now; open the app, come back, and pick it). Only one page can be the call page, and an app belongs to one page.
 - **Drag** a key onto another slot to swap them.
-- **Dock** (bottom of the side panel, for the Drive look): what's pinned, with ✕ to take it off; **Pin "…" to the dock** for the selected key; **+ Claude** if you took Claude off; **Show apps open on the laptop** and **At most**. Changes made on the phone show up here too.
+- **Dock** (bottom of the side panel, for the Drive look): what's pinned, with ✕ to take it off; **Pin "…" to the dock** for the selected key; **+ Claude** / **+ Codex** to pin them; **Show apps open on the laptop** and **At most**. Changes made on the phone show up here too.
 - Every change saves at once and appears on the phone a second later. **Undo** steps back. The previous file is also kept as `deck.json.bak`.
 
 ### By hand: `deck.json`
@@ -201,12 +214,12 @@ Tray → **Edit buttons (deck.json)**. Save the file and the phone updates withi
   "coverLookup": "itunes",          // "off" = never look covers up online
   "spotifyClientId": "",            // optional, for the queue (§6)
   "gameProcesses": ["FortniteClient-Win64-Shipping"],
-  "dock": { "pinned": ["claude"], "apps": true, "max": 3 },   // Drive's dock (below)
+  "dock": { "pinned": ["claude", "codex"], "apps": true, "max": 3 },   // Drive's dock (below)
   "pages": [ { "name": "Main", "buttons": [ ... ] } ]
 }
 ```
 
-**dock** (Drive only): `pinned` lists what sits under the song, in order: `"claude"` or a whole key (same format as on a page, live tiles excepted), at most 4. `apps` shows the deck's app keys that are open on the laptop below them; `max` is how many (1 to 6, as many as fit). Without `"dock"`, Claude is pinned and open apps are on.
+**dock** (Drive only): `pinned` lists what sits under the song, in order: `"claude"`, `"codex"` or a whole key (same format as on a page, live tiles excepted), at most 4. `apps` shows the deck's app keys that are open on the laptop below them; `max` is how many (1 to 6, as many as fit). Without `"dock"`, Claude and Codex are pinned and open apps are on.
 
 Up to **6 pages** with **12 keys** each (4 × 3). Fewer keys leave empty slots.
 
@@ -221,6 +234,7 @@ A page can show itself: `"duringCall": true` during a Teams call, `"followApps":
 - **label**: text on the key
 - **icon**: `app` (the app's real icon), a glyph name, or a short emoji/text. Glyphs: `folder snip desk pulse calc moon lock gear sound volup voldown play terminal globe keys mic video hand leave pad contrast note phones spk`
 - **cap**: key colour: `light` (default), `dark` (light theme only), `orange`, `red`
+- **image**: your own picture, set by the editor: `{ "file": "u-….png", "size": 1, "x": 0, "y": 0, "bg": "white", "fill": false }`. `file` is a picture in the icons folder, `size` 0.5 to 2, `x` / `y` move it by a percentage of the tile (-50 to 50), `bg` is `white`, `none`, `black` or a `#rrggbb` colour, `fill` covers the whole tile. It replaces `icon` while it's set.
 
 ### Actions
 
@@ -315,6 +329,7 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 | Raise hand / Leave do nothing | They only work during a Teams call, and are sent to the front-most Teams window. Make sure the call window isn't minimised. |
 | Claude card shows usage but never **Working** | Claude Code isn't reporting to CapDeck yet: tray icon → **Connect Claude Code**, then start a new Claude Code session. |
 | Claude card says **Not linked** | It fills in at the next Claude Code action or within seconds of the phone connecting. If it stays, use tray → **Connect Claude Code**. |
+| Codex card stays empty | It fills in when Codex next runs on this laptop (it reads Codex's own logs in `~/.codex/sessions`). Codex on another computer or in the cloud can't be seen. |
 | Usage bars say **no data yet** | Claude Code may need to refresh its sign-in (just use Claude once). See the log. |
 | `deck.json` mistake | The tray notification names the problem; the previous keys stay active. |
 | Anything else | Tray → Open data folder → `capdeck.log` |
@@ -335,6 +350,7 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 What leaves the laptop:
 - **iTunes Search API (Apple):** artist and song title of Spotify songs, to find covers (`"coverLookup": "off"` stops it)
 - **api.anthropic.com:** Claude Code's access token, to read your plan usage
+- Nothing for Codex: its card comes from the log files Codex writes on the laptop, which CapDeck only reads
 - **Spotify Web API:** only if you connect Spotify
 
 Everything else stays between the laptop and the phone on your Wi-Fi, protected by the pairing key. The Claude and pairing pages only answer the laptop itself.

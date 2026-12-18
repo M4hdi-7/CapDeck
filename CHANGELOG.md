@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.5.0 — 18 December 2026
+
+- **Codex panel:** a card for OpenAI's Codex next to the Claude one: Working / Needs you / Done with a timer, what Codex is doing ("Shell: npm test", "Editing files") and its plan usage (the 5-hour window and the week, or one ring for plans with a weekly limit only).
+  - CapDeck only reads the session logs Codex writes on the laptop (`~/.codex/sessions`). Nothing to connect, no tokens, nothing sent anywhere.
+  - Tray → **Show Codex panel on phone** turns it on or off (on by default when Codex is installed).
+  - With Claude and Codex both on, Drive's dashboard shows both cards (Up next moves to the big player), and the keycap themes get a **Claude | Codex** switch that flips by itself to the one that starts working or needs you.
+- **Nib,** Codex as a little character: an indigo keycap with a `>_` prompt on top. Like Spark, it looks around while Codex works (its cursor blinking), hops with a red badge when Codex needs you, smiles with a green tick when done and sleeps when idle. It sits in the dock and in the middle of its rings; the keycap themes get a matching buddy.
+- **Your own pictures on keys:** in Customize deck, pick **Image** under Icon and choose a PNG, JPG, SVG, ICO or WebP (or drop it on the panel). Set its size, drag it into place, and pick a white, clear, black or any-colour background, fitted inside the tile or filling it. Previews show the keycap and the Drive icon as you go.
+- **Always landscape:** a phone held upright draws the deck sideways, so it's ready when you tip the phone, even with rotation lock on.
+- **Full art music style (Drive):** the cover fills the left side of the big player and melts into a blur of itself, with the title, scrubber, keys, volume and the audio output on the right. The song card on the dashboard gets the same look. A new song cross-fades the cover and its blur. Pick it in the Theme sheet: **Music → Classic | Full art**.
+  - The dock slides away while the player is open, so the cover runs from the left edge of the screen. Swipe right from the left edge to bring the dock back (the cover moves over beside it, with a soft edge), swipe left on it to send it away again. Each phone remembers which you chose. On the right the cover goes out of focus and melts into a blur that carries its colours across the screen, like Apple Music.
+  - On a light cover the dock (when shown) turns a darker glass, so the clock stays readable.
+  - The song card darkens a little under its keys and gives them a soft shadow, so they show up on white covers too.
+  - Roomier controls: a bigger title, larger keys spread across the panel, more space between the rows.
+  - Close it with the round ⌄ button on the cover or a swipe down on the cover. The old bar at the top edge is gone: reaching for it pulled down the phone's notifications.
+  - Smoother song changes: the title and the cover change together. Spotify sends a new song's title a moment before its cover; the phone now waits for the cover (up to about a second and a half) instead of showing the new title over the old cover. A new cover is fully loaded, with its blur, before it fades in, so there's no grey or half-drawn step. The sharper copy that follows swaps in with a short fade, and an old cover no longer hangs on screen before vanishing.
+  - Opening and closing: the cover's fade changes in flight, so it leaves and lands looking just like the song card's own cover and never hides the card's song and keys. The dashboard is there at once under the fading blur. On older iPhones the song card's top corners are rounded again (they showed square).
+  - A long title that scrolls now lines up with the artist under it (it used to start a little to the right), and the song and artist no longer sit in a faint dark box.
+- **Sharper covers:** covers are now kept at up to 1200 px (they were 240 px). Album art looked up online comes at 1200 px, and Spotify's at its full 640 px. The dock, the keycap card and the rest screen get a small copy, so they load as fast as before.
+- Pin Codex to the dock on the phone (hold the dock) or in Customize deck (**+ Codex**). A deck without a `"dock"` setting pins both.
+
 ## 1.4.0 — 5 December 2026
 
 - **Drive theme:** a new car-dashboard look next to the keycaps.

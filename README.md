@@ -58,6 +58,10 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
     <td width="50%"><img src="docs/player-v2.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/playon.png" alt="Play on: the list of Spotify devices, with the music moved to a living-room speaker"><br><sub><b>Play on.</b> Move the music between the laptop, your phone, speakers and TVs. The button turns green with the device's name while it plays there.</sub></td>
+    <td width="50%"><img src="docs/music-panel.png" alt="The Music panel over the cover, showing your playlists as covers"><br><sub><b>Music panel.</b> Up next, Search, Liked Songs and your Playlists over the cover, with the song's keys still in reach.</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/keycaps-agents.png" alt="Keycap deck with the music player and the Claude and Codex card"><br><sub><b>Keycaps.</b> The key grid with the player and one card for Claude and Codex: tap the switch to flip between them.</sub></td>
     <td width="50%"><img src="docs/tiles-v2.png" alt="Live tiles page"><br><sub><b>Live tiles.</b> CPU, RAM, battery, clock, disk and network, measured only while they're on screen.</sub></td>
   </tr>

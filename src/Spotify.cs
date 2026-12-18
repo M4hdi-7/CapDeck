@@ -86,7 +86,7 @@ static class Spotify
         Log.Write("Spotify disconnected");
     }
 
-    public sealed record QueueItem(string Title, string Artist, string? Art, long DurationMs);
+    public sealed record QueueItem(string Title, string Artist, string? Art, long DurationMs, string? Uri);
 
     /// <summary>Up next, as Spotify has it. Null if Spotify can't be reached.</summary>
     public static async Task<List<QueueItem>?> Queue()
@@ -103,7 +103,7 @@ static class Spotify
                 artist = string.Join(", ", artists.EnumerateArray().Select(a => Str(a, "name")).OfType<string>());
             else if (it.TryGetProperty("show", out var show)) artist = Str(show, "name") ?? "";
             long dur = it.TryGetProperty("duration_ms", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt64(out var dv) ? dv : 0;
-            list.Add(new QueueItem(title, artist, SmallImage(it), dur));
+            list.Add(new QueueItem(title, artist, SmallImage(it), dur, Str(it, "uri")));
         }
         return list;
     }
@@ -134,7 +134,50 @@ static class Spotify
         return new PlayerState(shuffle, repeat, uri, liked);
     }
 
-    /// <summary>Plays the n-th song in Up next (1 = the next one). Spotify has no "play queue item", so it skips n times.</summary>
+    /// <summary>
+    /// Jumps straight to the n-th song in Up next when it belongs to the playlist, album or Liked Songs that's
+    /// playing: that list starts again at the song. False when it can't (a song queued by hand, radio, an artist,
+    /// a playlist whose songs Spotify won't list): then the caller skips to it.
+    /// </summary>
+    public static async Task<bool> JumpTo(int n)
+    {
+        if (n < 2) return false; // the next song: one skip is just as quick
+        var queue = await Queue();
+        var target = queue != null && n <= queue.Count ? queue[n - 1].Uri : null;
+        if (target == null) return false;
+        string? context;
+        using (var doc = await Get(Api + "me/player"))
+            context = doc != null && doc.RootElement.TryGetProperty("context", out var c) ? Str(c, "uri") : null;
+        if (context == null || !await InContext(context, target)) return false;
+        return await Send(HttpMethod.Put, Api + "me/player/play", Body(w =>
+        {
+            w.WriteString("context_uri", context);
+            w.WriteStartObject("offset"); w.WriteString("uri", target); w.WriteEndObject();
+        }));
+    }
+
+    /// <summary>Whether the song is part of the playlist, album or Liked Songs (looked up, at most 500 songs in).</summary>
+    static async Task<bool> InContext(string context, string track)
+    {
+        var parts = context.Split(':');
+        if (context.EndsWith(":collection", StringComparison.Ordinal))
+        {
+            using var doc = await Get(Api + "me/library/contains?uris=" + Uri.EscapeDataString(track));
+            return doc != null && doc.RootElement.ValueKind == JsonValueKind.Array && doc.RootElement.GetArrayLength() > 0 &&
+                   doc.RootElement[0].ValueKind == JsonValueKind.True;
+        }
+        if (parts.Length != 3 || parts[1] is not ("playlist" or "album")) return false;
+        for (int offset = 0; offset < 500; offset += PageSize)
+        {
+            var page = parts[1] == "album" ? await AlbumTracks(parts[2], null, offset) : await PlaylistItems(parts[2], offset);
+            if (page == null) return false;
+            if (page.Items.Any(t => t.Uri == track)) return true;
+            if (offset + PageSize >= page.Total) return false;
+        }
+        return false;
+    }
+
+    /// <summary>Plays the n-th song in Up next (1 = the next one) by skipping n times.</summary>
     public static async Task<bool> SkipTo(int n)
     {
         n = Math.Clamp(n, 1, 20);

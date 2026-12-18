@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1 — not released yet
+
+- **Up next jumps straight to the song you tap.** When the song is part of the playlist, album or Liked Songs that's playing, that list starts again at it, with no songs flashing past. Songs you queued by hand, radio and artist mixes still get there by skipping (muted on the laptop), since Spotify has no other way.
+- **The phone shows the song you jumped to.** After a jump, or a song started from the Music panel, the player sometimes kept showing the song before it; CapDeck now looks again over the next few seconds.
+
 ## 1.6.0 — 18 December 2026
 
 - **Play on (Spotify Connect):** in the Full art player, the speaker button opens a list of the devices Spotify can play on: this laptop, your phone, speakers, TVs. Tap one and the music moves there and keeps playing. Under "This laptop", the laptop's outputs (Headphones, Speakers…) are two buttons; picking one while the music is elsewhere brings it back to the laptop.

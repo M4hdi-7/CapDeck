@@ -82,10 +82,11 @@ sealed partial class Server
 
     static string FocusJson() => Json(j => { j.WriteString("t", "focus"); j.WriteString("app", Focus.Current); });
 
-    /// <summary>Plays the n-th queued song. Spotify can only skip one song at a time, so Spotify is muted on the
+    /// <summary>Plays the n-th queued song: straight there when Spotify allows it. Otherwise it can only skip one song at a time, so Spotify is muted on the
     /// laptop while it skips past the others, and unmuted once the chosen song has started.</summary>
     async Task<bool> SkipQuietly(int n)
     {
+        if (await Spotify.JumpTo(n)) { _media.Nudge(); return true; } // straight there, when the song is in what's playing
         var proc = n > 1 ? Media.ProcessFor(_media.Info.Aumid) : null;
         bool muted = proc != null && await Task.Run(() => Audio.MuteApp(proc, true));
         try { return await Spotify.SkipTo(n); }

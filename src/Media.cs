@@ -60,6 +60,16 @@ sealed class Media
     // Several events usually arrive together (new track = title + art + timeline); collapse them.
     void Kick() => _debounce?.Change(120, Timeout.Infinite);
 
+    /// <summary>
+    /// Reads the player again a few times over the next seconds. For songs started through Spotify's Web API (a jump in
+    /// Up next, a song from the Music panel): Spotify tells Windows the song changed while still giving the old one's
+    /// details, then updates them without telling it again.
+    /// </summary>
+    public void Nudge()
+    {
+        foreach (var ms in new[] { 400, 1000, 2000, 3500, 6000 }) _ = Task.Delay(ms).ContinueWith(_ => { _artDirty = true; Kick(); });
+    }
+
     void OnSessionEvent(Session s, object e) => Kick();
 
     // The song's details changed: a new song, or the same song switching between its music video and audio, which

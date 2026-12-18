@@ -351,6 +351,7 @@ sealed partial class Server
         };
         if (!ok) await c.Send(Toast(Spotify.CanControl ? "Spotify didn't respond" : "Reconnect Spotify in the tray menu"));
         else if (cmd == "queue") await c.Send(Toast("Added to Up next"));
+        else _media.Nudge(); // a new song: make sure the player shows it
         await Task.Delay(900);
         if (_remote != null) await RemoteCheck();
         await c.Send(await QueueJson());

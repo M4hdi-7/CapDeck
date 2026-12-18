@@ -139,21 +139,27 @@ static class Spotify
     /// playing: that list starts again at the song. False when it can't (a song queued by hand, radio, an artist,
     /// a playlist whose songs Spotify won't list): then the caller skips to it.
     /// </summary>
-    public static async Task<bool> JumpTo(int n)
+    public static async Task<(bool Jumped, QueueItem? Target)> JumpTo(int n)
     {
-        if (n < 2) return false; // the next song: one skip is just as quick
+        if (n < 2) return (false, null); // the next song: one skip is just as quick
         var queue = await Queue();
-        var target = queue != null && n <= queue.Count ? queue[n - 1].Uri : null;
-        if (target == null) return false;
+        var item = queue != null && n <= queue.Count ? queue[n - 1] : null;
+        var target = item?.Uri;
+        if (target == null) { Log.Write($"Up next jump to song {n}: Spotify gave no song there (queue has {queue?.Count ?? -1})"); return (false, item); }
         string? context;
         using (var doc = await Get(Api + "me/player"))
-            context = doc != null && doc.RootElement.TryGetProperty("context", out var c) ? Str(c, "uri") : null;
-        if (context == null || !await InContext(context, target)) return false;
-        return await Send(HttpMethod.Put, Api + "me/player/play", Body(w =>
+            context = doc != null && doc.RootElement.TryGetProperty("context", out var c) && c.ValueKind == JsonValueKind.Object ? Str(c, "uri") : null;
+        if (context == null) { Log.Write($"Up next jump to song {n}: nothing is playing from a list, skipping instead"); return (false, item); }
+        // Playlists Spotify makes for each listener (Daily Mix, Your Top Songs…): the API's copy isn't the one playing,
+        // so a jump can land on another song. Those get there by skipping.
+        if (context.StartsWith("spotify:playlist:37i9dQZ", StringComparison.Ordinal)) { Log.Write($"Up next jump to song {n}: {context} is made by Spotify for you, skipping instead"); return (false, item); }
+        if (!await InContext(context, target)) { Log.Write($"Up next jump to song {n}: {target} isn't in {context}, skipping instead"); return (false, item); }
+        Log.Write($"Up next jump to song {n}: straight to it in {context}");
+        return (await Send(HttpMethod.Put, Api + "me/player/play", Body(w =>
         {
             w.WriteString("context_uri", context);
             w.WriteStartObject("offset"); w.WriteString("uri", target); w.WriteEndObject();
-        }));
+        })), item);
     }
 
     /// <summary>Whether the song is part of the playlist, album or Liked Songs (looked up, at most 500 songs in).</summary>

@@ -1,9 +1,10 @@
 # Changelog
 
-## 1.6.1 — not released yet
+## 1.6.1 — 18 December 2026
 
-- **Up next jumps straight to the song you tap.** When the song is part of the playlist, album or Liked Songs that's playing, that list starts again at it, with no songs flashing past. Songs you queued by hand, radio and artist mixes still get there by skipping (muted on the laptop), since Spotify has no other way.
-- **The phone shows the song you jumped to.** After a jump, or a song started from the Music panel, the player sometimes kept showing the song before it; CapDeck now looks again over the next few seconds.
+- **Up next jumps straight to the song you tap.** When the song is part of the playlist, album or Liked Songs that's playing, that list starts again at it, with no songs flashing past.
+- **Skipping lands on the right song.** Songs you queued by hand, radio, artist mixes and playlists Spotify makes for you (Daily Mix, Your Top Songs…) still get there by skipping, muted on the laptop. Spotify sometimes drops a skip, so CapDeck now checks where it landed and skips the rest of the way. Playlists Spotify makes for you are always skipped through: the copy Spotify gives apps isn't the one you hear, so a jump could land on another song.
+- **The phone shows the right song.** While CapDeck skips, the phone doesn't flash through the songs in between. After a jump or a song started from the Music panel, it looks again over the next few seconds, since Spotify can report the new song late.
 
 ## 1.6.0 — 18 December 2026
 

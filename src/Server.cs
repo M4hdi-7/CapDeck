@@ -86,18 +86,69 @@ sealed partial class Server
     /// laptop while it skips past the others, and unmuted once the chosen song has started.</summary>
     async Task<bool> SkipQuietly(int n)
     {
-        if (await Spotify.JumpTo(n)) { _media.Nudge(); return true; } // straight there, when the song is in what's playing
+        var (jumped, target) = await Spotify.JumpTo(n);
+        if (jumped) { _media.Nudge(); return true; } // straight there, when the song is in what's playing
+        if (target != null) HoldMedia(target.Title); // the phone keeps showing the chosen song, not the ones skipped past
         var proc = n > 1 ? Media.ProcessFor(_media.Info.Aumid) : null;
         bool muted = proc != null && await Task.Run(() => Audio.MuteApp(proc, true));
-        try { return await Spotify.SkipTo(n); }
+        try
+        {
+            if (!await Spotify.SkipTo(n)) return false;
+            if (target != null) await LandOn(target);
+            return true;
+        }
         finally
         {
+            if (target != null) _media.Nudge();
             if (muted)
             {
                 await Task.Delay(450); // let the last skip land before the sound comes back
                 await Task.Run(() => Audio.MuteApp(proc!, false));
             }
         }
+    }
+
+    /// <summary>
+    /// Spotify can drop skips sent close together, and stop short of the chosen song. Once it has settled, this looks where the song
+    /// now is in Up next and skips the rest of the way, up to three times.
+    /// </summary>
+    async Task LandOn(Spotify.QueueItem target)
+    {
+        static bool Same(string? a, string? b) => a != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        for (int round = 0; round < 3; round++)
+        {
+            // Settled once Spotify's answer and the laptop's player agree on the song (or one of them already has the chosen one).
+            string? now = null;
+            for (int wait = 0; wait < 6; wait++)
+            {
+                await Task.Delay(wait == 0 ? 900 : 600);
+                now = (await Spotify.Now())?.Title;
+                if (Same(now, target.Title) || Same(_media.Info.Title, target.Title)) { Log.Write($"Up next skip: landed on \"{target.Title}\""); return; }
+                if (Same(now, _media.Info.Title)) break;
+            }
+            var queue = await Spotify.Queue();
+            int k = queue?.FindIndex(q => q.Uri == target.Uri) ?? -1;
+            if (k < 0) { Log.Write($"Up next skip: wanted \"{target.Title}\", playing \"{now}\", and it's no longer in Up next"); return; }
+            Log.Write($"Up next skip: playing \"{now}\", \"{target.Title}\" is still {k + 1} away, skipping again");
+            HoldMedia(target.Title);
+            if (!await Spotify.SkipTo(k + 1)) return;
+        }
+    }
+
+    sealed record MediaHold(string Title, DateTime Until);
+    volatile MediaHold? _hold;
+
+    /// <summary>For the next few seconds, sends the phone no song but the one titled so: Spotify is being skipped there.</summary>
+    void HoldMedia(string title)
+    {
+        var hold = new MediaHold(title, DateTime.UtcNow.AddSeconds(9));
+        _hold = hold;
+        _ = Task.Delay(9200).ContinueWith(_ =>
+        {
+            if (_hold != hold) return;
+            _hold = null;
+            OnMediaChanged(_media.Info, false); // whatever is playing by now
+        });
     }
 
     // ---------- laptop state, for the phone's rest screen ----------
@@ -211,6 +262,11 @@ sealed partial class Server
     public void OnMediaChanged(MediaInfo info, bool appChanged)
     {
         if (info.Has && Media.Theme(info.Aumid) == "spotify") _spotifyAumid = info.Aumid;
+        if (_hold is { } hold)
+        {
+            if (DateTime.UtcNow < hold.Until && !(info.Has && string.Equals(info.Title, hold.Title, StringComparison.OrdinalIgnoreCase))) return;
+            _hold = null;
+        }
         if (ClientCount == 0) return;
         // Players report their position every few seconds. The phone advances the bar itself, so skip
         // updates that only confirm where it already is (within 1.5 s). Saves the phone's radio, too.

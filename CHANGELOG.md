@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 — 18 December 2026
+
+- **A moving background in the Full art player**, as Apple Music does it: copies of the cover turn and drift slowly behind the controls, blurred into a soft wash of its colours with the colour turned up. It settles to a stop while the music is paused, and a new song's colours fade in over about a second. Drawn small, 15 times a second, so it's light on an old iPhone.
+- **The cover blurs as it fades:** it stays sharp to about halfway, then gets steadily softer until it melts into the background, instead of turning see-through while still sharp. Next to the cover the background carries the cover's own edge colours, so there's no seam. The blur is a true one (close to Gaussian) with a faint grain, so dark covers don't show bands; it's made once per song, nothing blurs live.
+- **Theme → Background: Moving | Still.** Still keeps the backdrop that doesn't move. Each phone remembers its own pick.
+- **Smoother song changes:** the old cover waits until the new one is decoded before it fades, and the small zoom on the new cover is gone (it made the fade stutter on older iPhones).
+
 ## 1.6.1 — 18 December 2026
 
 - **Up next jumps straight to the song you tap.** When the song is part of the playlist, album or Liked Songs that's playing, that list starts again at it, with no songs flashing past.

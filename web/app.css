@@ -897,6 +897,17 @@ html.drive .fa .dqp{top:calc(var(--dmt,0px) + 12px);right:calc(var(--dmr,0px) + 
 .fa .fsoft{transition:opacity .45s ease,left .45s cubic-bezier(.3,.7,.2,1),width .45s cubic-bezier(.3,.7,.2,1)}
 .fa.enter .fbg,.fa.enter .fsoft{opacity:0;transition:none}
 .fa.leave .fbg,.fa.leave .fsoft{opacity:0;transition:opacity .26s ease-out}
+/* the moving backdrop: a small canvas stretched over the screen (it's a blur, so it needs no more pixels) */
+.flive{position:absolute;top:0;left:0;width:100%;height:100%;display:block;pointer-events:none;transition:opacity .45s ease}
+.fa.enter .flive{opacity:0;transition:none}
+.fa.leave .flive{opacity:0;transition:opacity .26s ease-out}
+.fgrain{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;background-size:64px 64px;opacity:.035}
+.fa.enter .fgrain,.fa.leave .fgrain{opacity:0}
+/* the progressive blur: the canvas carries its own fade, so the cover's mask only keeps the strip under the dock */
+.fart canvas.fpbc{display:block;width:100%;height:100%;object-fit:cover;object-position:0 50%}
+.fart.fpbo{-webkit-mask-image:none;mask-image:none}
+.fa.dk .fart.fpbo{-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 3%,rgba(0,0,0,.78) 6%,#000 9%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.35) 3%,rgba(0,0,0,.78) 6%,#000 9%)}
+.xp.fhq .fsoft{display:none}
 /* closing: the dashboard is already there under the fading blur, so the song card's keys show while the cover lands */
 #ui.drv.dfl .dmain{transition:none}
 .fa .fpn>*{transition:opacity .34s .12s,transform .52s .12s cubic-bezier(.3,.7,.2,1)}
@@ -909,7 +920,10 @@ html.drive .fa .dqp{top:calc(var(--dmt,0px) + 12px);right:calc(var(--dmr,0px) + 
 .fnew{animation:fnew .7s cubic-bezier(.3,.7,.2,1) both}
 @keyframes fold{to{opacity:0}}
 @keyframes fnew{from{transform:scale(1.035)}}
-.fbg.fnew,.mbg.fnew,.fsoft.fnew{animation:none}
+/* no zoom on the covers that fade at an edge: scaling a masked picture redraws its mask every frame (it stuttered) */
+.fbg.fnew,.mbg.fnew,.fsoft.fnew,.fart.fnew,.mfa.fnew{animation:none}
+/* the old cover waits, whole, until the new one is decoded */
+.fold.fwait{-webkit-animation-play-state:paused;animation-play-state:paused}
 /* a sharper copy of the same cover: just a short fade */
 .fold.fq{animation-duration:.4s}
 /* the dashboard's song card in Full art: the cover across the top, the song and the controls over the bottom */
@@ -931,7 +945,7 @@ html.drive .mus.fa{padding:0;background:#151518;isolation:isolate}
 html.drive .mus.fa .mtx{margin-top:0;text-align:left}
 html.drive .mus.fa .mt{font-size:19px}
 html.drive .mus.fa .mpr{margin-top:10px}
-@media (prefers-reduced-motion:reduce){.fold,.fnew,.fa .fpn>*,.fa .fbg,.fa .fsoft{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.flive{display:none}.fold,.fnew,.fa .fpn>*,.fa .fbg,.fa .fsoft{animation:none!important;transition:none!important}}
 
 /* ---- the keyboard sheet, iOS style ---- */
 html.drive .ov{background:rgba(0,0,0,.35)}

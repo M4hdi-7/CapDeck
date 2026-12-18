@@ -41,7 +41,7 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 | **🔀 Pages that follow you** | Link a page to an app: bring VS Code to the front and your coding keys appear. |
 | **🤖 Claude Code card** | Working / Needs you / Done with a timer and what Claude is doing, plus your 5-hour and weekly usage. It chimes when Claude needs you. Don't use Claude? Untick it in the tray and the music player takes the space. |
 | **⌨️ Codex card** | The same for OpenAI's Codex, read from the session logs it keeps on your PC: state, timer, what it's doing and its usage. With both on, the dashboard shows both cards. |
-| **🚗 Drive theme** | Besides the keycaps, a car-dashboard look: a liquid-glass dock with the apps open on your laptop, Claude and Codex as little characters, rounded app icons, widgets, and a full-screen player tinted with the album's colours, or the **Full art** style where the cover fills half the screen and melts into its own blur. Pick it with the Theme key. |
+| **🚗 Drive theme** | Besides the keycaps, a car-dashboard look: a liquid-glass dock with the apps open on your laptop, Claude and Codex as little characters, rounded app icons, widgets, and a full-screen player tinted with the album's colours, or the **Full art** style where the cover fills half the screen and melts, blurring as it goes, into a slowly moving wash of its own colours. Pick it with the Theme key. |
 | **🕰️ Rest screen** | A big keycap clock when the PC is locked or asleep, or the phone has been idle for a while. |
 | **⌨️ Type on PC** | Type on the phone's keyboard (any language) and send it to the PC or its clipboard. |
 | **🎮 Light on resources** | About 20 MB of memory, low priority, Windows efficiency mode. Game mode pauses the extras while a fullscreen game runs. |
@@ -54,7 +54,7 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
     <td width="50%"><img src="docs/drive-dash-v2.png" alt="Drive dashboard with the Full art song card and the Claude and Codex usage rings"><br><sub><b>Dashboard.</b> The song on its own cover, with Claude's and Codex's state and usage rings side by side.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/fullart.png" alt="Full art player: the cover fills half the screen and melts into its blur"><br><sub><b>Full art player.</b> The cover fills half the screen and melts into its own blur. Swipe from the left edge for the dock, swipe down or tap the arrow to close.</sub></td>
+    <td width="50%"><img src="docs/fullart-v2.png" alt="Full art player: the cover fills half the screen and blurs away into a moving wash of its colours"><br><sub><b>Full art player.</b> The cover fills half the screen and blurs away into a slowly moving wash of its own colours. Swipe from the left edge for the dock, swipe down or tap the arrow to close.</sub></td>
     <td width="50%"><img src="docs/player-v2.png" alt="Big player with Spotify's Up next"><br><sub><b>Big player.</b> The cover's colours, Spotify's queue, shuffle, repeat and like. Hide the queue for a full-width view.</sub></td>
   </tr>
   <tr>

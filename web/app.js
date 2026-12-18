@@ -89,7 +89,7 @@
   if (key) store('pd.key', key); else key = store('pd.key') || '';
 
   var S = { pages: [], page: +(store('pd.page') || 0), running: {}, conn: 'connecting', host: '', msg: null, clickSound: true, denied: false,
-    theme: store('pd.theme') || 'light', claude: store('pd.claude') !== 'off', codex: store('pd.codex') !== 'off', music: store('pd.music') === 'art' ? 'art' : 'classic', bat: null, charging: false };
+    theme: store('pd.theme') || 'light', claude: store('pd.claude') !== 'off', codex: store('pd.codex') !== 'off', music: store('pd.music') === 'art' ? 'art' : 'classic', fabg: store('pd.fabg') === 'still' ? 'still' : 'live', bat: null, charging: false };
 
   // Theme: "light" (grey aluminium), "dark" (black case, keys shading darker row by row), "drive" (glass dock,
   // round icons, the player coloured by the album art) or "drive-dark" (the same at night: dark wallpaper and glass).
@@ -912,7 +912,7 @@
     D.xa = anim ? 'enter' : '';
     renderExpanded();
     xp.hidden = false;
-    if (fullArt()) marqueeLoop(xp.querySelector('.ftx'));
+    if (fullArt()) { marqueeLoop(xp.querySelector('.ftx')); if (liveActive()) { LV.last = 0; liveDraw(); } liveKick(); }
     if (drive()) {
       if (anim) {
         // The cover grows into place, the album's colours wash in, then the title and keys fade up.
@@ -971,11 +971,12 @@
   // carries both fades and slides between them (mask sizes animate), so it leaves and lands looking like the cover it
   // came from or goes to and never covers the card's song and keys. To the dock's thumbnail: no fade at all.
   var FLY_MASK = 'linear-gradient(90deg,#000 36%,rgba(0,0,0,.55) 54%,rgba(0,0,0,.18) 70%,transparent 84%),linear-gradient(180deg,#000 48%,transparent 90%)';
+  var FLY_MASK_PB = 'linear-gradient(90deg,#000,#000),linear-gradient(180deg,#000 48%,transparent 90%)';
   function flyMask(el, size) {
     var s = el.style;
     if (size == null) { s.webkitMaskImage = s.maskImage = s.webkitMaskSize = s.maskSize = s.webkitMaskRepeat = s.maskRepeat = s.webkitMaskComposite = s.maskComposite = ''; return; }
     if (!s.webkitMaskImage && !s.maskImage) {
-      s.webkitMaskImage = s.maskImage = FLY_MASK;
+      s.webkitMaskImage = s.maskImage = el.classList.contains('fpbo') ? FLY_MASK_PB : FLY_MASK;
       s.webkitMaskRepeat = s.maskRepeat = 'no-repeat';
       s.webkitMaskComposite = 'source-in'; s.maskComposite = 'intersect';
     }
@@ -1095,7 +1096,13 @@
       var noop = function () { };
       var steps = [function () { artColors(src, noop); artLight(src, noop); }, function () { artBlur(src, noop); }];
       if (drive()) steps.push(function () { artSoft(src, noop); }, function () { artBackdrop(src, D.geo, noop); }, function () { artBackdrop(src, D.geo1, noop); });
-      (function next() { if (over) return; if (!steps.length) { fin(); return; } steps.shift()(); setTimeout(next, 16); })();
+      if (fullArt() && pbOn()) steps.push(function (cb) { artPB(src, D.geo, cb); });
+      (function next() {
+        if (over) return;
+        if (!steps.length) { fin(); return; }
+        var st = steps.shift();
+        if (st.length) st(function () { setTimeout(next, 16); }); else { st(); setTimeout(next, 16); }
+      })();
     }, fin);
   }
   function artBlur(src, done) {
@@ -1210,6 +1217,105 @@
       if (M.art === src) done(softCache[src]);
     }, function () { done(''); });
   }
+  // ---------- Full art: the cover's progressive blur (with the Moving background) ----------
+  // As Apple's full-screen art does: the cover stays sharp on the left and gets steadily blurrier towards its right
+  // edge, and melts away only once it's soft, instead of turning see-through while sharp. Five blurred copies (a true
+  // blur: three box passes, close to Gaussian, each copy half the size of the one before, so twice as soft) are
+  // blended along the width into one canvas, made once per cover and screen shape, a level a frame. Nothing blurs live.
+  var pbCache = {}, pbKeys = [];
+  function pbOn() { return S.fabg === 'live'; }
+  function boxPass(s, d, w, h, r, step, lines, along) {
+    var n = 2 * r + 1;
+    for (var l = 0; l < lines; l++) {
+      var base = l * (step === 4 ? w * 4 : 4);
+      for (var ch = 0; ch < 3; ch++) {
+        var sum = 0, i;
+        for (i = -r; i <= r; i++) sum += s[base + Math.min(along - 1, Math.max(0, i)) * step + ch];
+        for (i = 0; i < along; i++) {
+          d[base + i * step + ch] = sum / n;
+          sum += s[base + Math.min(along - 1, i + r + 1) * step + ch] - s[base + Math.max(0, i - r) * step + ch];
+        }
+      }
+    }
+  }
+  // Blurs a canvas in place: r-wide box, three times across and down (close to a Gaussian of about r * 1.4).
+  function softBlur(cv, r) {
+    var c = cv.getContext('2d'), w = cv.width, h = cv.height, img = c.getImageData(0, 0, w, h), a = img.data, t = new Uint8ClampedArray(a.length);
+    for (var k = 3; k < a.length; k += 4) t[k] = 255;
+    for (var p = 0; p < 3; p++) { boxPass(a, t, w, h, r, 4, h, w); boxPass(t, a, w, h, r, w * 4, w, h); }
+    c.putImageData(img, 0, 0);
+    return cv;
+  }
+  // A left-to-right fade from whole to nothing between a and b (shares of w) along an S-curve: a straight ramp leaves
+  // a faint crease where it starts and ends, which the eye picks out as a line.
+  function smoothFade(c, w, a, b) {
+    var g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#000');
+    for (var i = 0; i <= 12; i++) {
+      var u = i / 12, v = u * u * (3 - 2 * u), x = a + (b - a) * u;
+      if (x >= 0 && x <= 1) g.addColorStop(x, 'rgba(0,0,0,' + (1 - v).toFixed(3) + ')');
+    }
+    if (b < 1) g.addColorStop(1, 'rgba(0,0,0,0)');
+    return g;
+  }
+  function artPB(src, G, done) {
+    var key = src + '|' + geoKey(G);
+    if (!src || !G) { done(); return; }
+    if (pbCache[key]) { done(); return; }
+    loadImg(src, function (img) {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var CW = Math.min(900, Math.round(G.faw * dpr)), CH = Math.max(8, Math.round(CW * G.SH / G.faw));
+      var f = coverFit(img.naturalWidth, img.naturalHeight, G.faw, G.SH), sharp = canvas(CW, CH);
+      try { sharp.getContext('2d').drawImage(img, f[0], f[1], f[2], f[3], 0, 0, CW, CH); } catch (e) { done(); return; }
+      var levels = [sharp], prev = sharp;
+      (function level() {
+        if (levels.length < 6) {
+          var w = Math.max(4, Math.round(prev.width / 2)), h = Math.max(4, Math.round(prev.height / 2)), cv = canvas(w, h), c = cv.getContext('2d');
+          c.imageSmoothingEnabled = true;
+          if ('imageSmoothingQuality' in c) c.imageSmoothingQuality = 'high';
+          c.drawImage(prev, 0, 0, w, h);
+          try { softBlur(cv, 2); } catch (e) { }
+          levels.push(cv); prev = cv;
+          setTimeout(level, 16);
+          return;
+        }
+        // The softest copy everywhere, then each sharper one over it up to where it gives way.
+        var out = canvas(CW, CH), o = out.getContext('2d'), tmp = canvas(CW, CH), t = tmp.getContext('2d');
+        o.imageSmoothingEnabled = t.imageSmoothingEnabled = true;
+        if ('imageSmoothingQuality' in o) o.imageSmoothingQuality = t.imageSmoothingQuality = 'high';
+        o.drawImage(levels[5], 0, 0, CW, CH);
+        // Sharp to about halfway, each softer copy taking over a little further on.
+        var ends = [0.54, 0.6, 0.66, 0.72, 0.78];
+        for (var k = 4; k >= 0; k--) {
+          t.globalCompositeOperation = 'source-over';
+          t.clearRect(0, 0, CW, CH);
+          t.drawImage(levels[k], 0, 0, CW, CH);
+          t.globalCompositeOperation = 'destination-in';
+          t.fillStyle = smoothFade(t, CW, ends[k], ends[k] + 0.11); t.fillRect(0, 0, CW, CH);
+          o.drawImage(tmp, 0, 0);
+        }
+        // Then it melts away, once it's soft.
+        o.globalCompositeOperation = 'destination-in';
+        o.fillStyle = smoothFade(o, CW, 0.67, 1); o.fillRect(0, 0, CW, CH);
+        pbCache[key] = out; pbKeys.push(key);
+        while (pbKeys.length > 4) delete pbCache[pbKeys.shift()];
+        done();
+      })();
+    }, function () { done(); });
+  }
+  // Puts the progressive-blur cover in .fart, when it's made for this screen; else the plain picture stays.
+  function paintPB(el, src) {
+    var cv = el && src && pbOn() && pbCache[src + '|' + geoKey(D.geo)];
+    if (!cv) return false;
+    var c = canvas(cv.width, cv.height);
+    c.getContext('2d').drawImage(cv, 0, 0);
+    c.className = 'fpbc';
+    el.innerHTML = '';
+    el.appendChild(c);
+    el.classList.add('fpbo');
+    return true;
+  }
+
   // Paints the backdrop on el; until it's made (or without a cover) the cover's colours or a dark grey. A new screen
   // shape repaints it, keeping the old picture until the new one is ready.
   function paintBackdrop(el, src, G) {
@@ -1238,17 +1344,172 @@
     if (!kept.nodes.length) return;
     var fresh = root.querySelectorAll(sel);
     if (fresh.length !== kept.nodes.length) return;
+    var olds = [], news = [];
     for (var i = 0; i < fresh.length; i++) {
       var o = kept.nodes[i];
       if (kept.same) { fresh[i].parentNode.replaceChild(o, fresh[i]); continue; }
       if (!motion()) continue;
-      // New cover: the old one stays on top for a moment and fades away.
-      o.classList.remove('fnew', 'fq'); // its own fade-in is over; left on, its animation would replace the fade-out
-      o.classList.add('fold');
+      // New cover: the old one stays on top, whole, until the new one is decoded, then fades away. Starting the fade
+      // before would show a blank frame, or stall halfway while the phone decodes the picture.
+      o.classList.remove('fnew', 'fq', 'fwait');
+      o.classList.add('fold', 'fwait');
       fresh[i].parentNode.insertBefore(o, fresh[i].nextSibling);
-      if (ART.quiet) { o.classList.add('fq'); fresh[i].classList.add('fq'); } else fresh[i].classList.add('fnew');
-      setTimeout((function (n) { return function () { if (n.parentNode) n.parentNode.removeChild(n); }; })(o), 720);
+      olds.push(o); news.push(fresh[i]);
     }
+    if (!olds.length) return;
+    var quiet = ART.quiet, started = false;
+    var go = function () {
+      if (started) return;
+      started = true;
+      for (var j = 0; j < olds.length; j++) {
+        olds[j].classList.remove('fwait');
+        if (quiet) { olds[j].classList.add('fq'); news[j].classList.add('fq'); } else news[j].classList.add('fnew');
+      }
+      setTimeout(function () { olds.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); }); }, 720);
+    };
+    var img = null;
+    for (var k = 0; k < news.length && !img; k++) img = news[k].querySelector('img');
+    if (img && img.decode) { img.decode().then(go, go); setTimeout(go, 450); } else go();
+  }
+
+  // ---------- Full art: the moving backdrop ----------
+  // Apple Music's Lyrics backdrop, made light enough for an old iPhone: four copies of the cover (125, 80, 50 and 25%
+  // of the screen's width) turn slowly, the two small ones also drifting round circles. They're drawn on a tiny canvas
+  // with the colours turned up, then blurred by scaling it up in steps. 15 frames a second, as Apple does; it slows to
+  // a stop while the music is paused. A new song's copies fade in over the old ones inside the canvas, so there are no
+  // layers to swap. "Still" in the Theme sheet keeps the backdrop that doesn't move (.fbg).
+  var LV = { cv: null, src: '', layers: [], t: 0, speed: 0, last: 0, raf: 0, sm: null, half: null, tmp: null, ups: [] };
+  // [size (share of the width), centre x, centre y (shares of the width and height), orbit radius, orbits a second, turns a second, start angle]
+  var LV_COPIES = [[1.25, .5, .5, 0, 0, 1 / 85, 0], [.8, .64, .46, 0, 0, -1 / 61, .7], [.5, .66, .42, .17, 1 / 68, 1 / 42, 1.9], [.25, .8, .62, .13, -1 / 55, -1 / 34, 3.1]];
+  function liveOn() { return S.fabg === 'live' && motion(); }
+  function liveActive() {
+    return !!(LV.cv && LV.cv.parentNode === xp && !xp.hidden && LV.layers.length && liveOn() && document.visibilityState === 'visible');
+  }
+  // The cover at 32 px, its colours turned up and a touch darker, so white text reads on it.
+  function liveSrc(img) {
+    var n = 32, cv = canvas(n, n), c = cv.getContext('2d'), f = coverFit(img.naturalWidth, img.naturalHeight, 1, 1);
+    c.drawImage(img, f[0], f[1], f[2], f[3], 0, 0, n, n);
+    try {
+      var d = c.getImageData(0, 0, n, n), p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        var l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+        p[i] = (l + (p[i] - l) * 1.55) * 0.9; p[i + 1] = (l + (p[i + 1] - l) * 1.55) * 0.9; p[i + 2] = (l + (p[i + 2] - l) * 1.55) * 0.9;
+      }
+      c.putImageData(d, 0, 0);
+    } catch (e) { }
+    return cv;
+  }
+  function liveCopies(c, src, W, H, t) {
+    c.fillStyle = '#1c1c1f'; c.fillRect(0, 0, W, H);
+    if (!src) return;
+    for (var i = 0; i < LV_COPIES.length; i++) {
+      var p = LV_COPIES[i], sz = p[0] * W, a = t * p[4] * 6.2832 + p[6];
+      c.save();
+      c.translate(p[1] * W + p[3] * W * Math.cos(a), p[2] * H + p[3] * W * Math.sin(a));
+      c.rotate(t * p[5] * 6.2832 + p[6]);
+      c.drawImage(src, -sz / 2, -sz / 2, sz, sz);
+      c.restore();
+    }
+  }
+  // Next to the cover, the still backdrop (the cover's own right edge, stretched and blurred) shows instead of the
+  // moving copies, so the cover melts into its own colours with no seam; the movement takes over further right.
+  function liveAnchor(c, L, W, H) {
+    if (!L.bd) return;
+    if (!L.an || L.an.width !== W || L.an.height !== H) {
+      var an = canvas(W, H), a = an.getContext('2d');
+      a.imageSmoothingEnabled = true;
+      a.drawImage(L.bd, 0, 0, W, H);
+      a.globalCompositeOperation = 'destination-in';
+      a.fillStyle = smoothFade(a, W, 0.34, 0.7); a.fillRect(0, 0, W, H);
+      L.an = an;
+    }
+    c.drawImage(L.an, 0, 0);
+  }
+  function liveDraw() {
+    var G = D.geo || { SW: 874, SH: 402 }, W = 96, H = Math.max(16, Math.round(W * G.SH / G.SW / 4) * 4);
+    if (!LV.sm || LV.sm.height !== H) {
+      LV.sm = canvas(W, H); LV.tmp = canvas(W, H);
+      LV.cv.width = W * 4; LV.cv.height = H * 4;
+    }
+    var c = LV.sm.getContext('2d');
+    c.globalAlpha = 1;
+    for (var i = 0; i < LV.layers.length; i++) {
+      var L = LV.layers[i];
+      if (L.a >= 1 || i === 0) { liveCopies(c, L.c, W, H, LV.t); liveAnchor(c, L, W, H); continue; }
+      var tc = LV.tmp.getContext('2d');
+      liveCopies(tc, L.c, W, H, LV.t); liveAnchor(tc, L, W, H);
+      c.globalAlpha = L.a; c.drawImage(LV.tmp, 0, 0); c.globalAlpha = 1;
+    }
+    // the shade that deepens towards the right, under the song and the keys (as .fbg:after does)
+    var g = c.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(0.58, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // blur: a true one (close to Gaussian, about 40 screen points wide) at this small size, then scaled up smoothly
+    try { softBlur(LV.sm, 4); } catch (e) { }
+    var u = LV.cv.getContext('2d');
+    u.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in u) u.imageSmoothingQuality = 'high';
+    u.drawImage(LV.sm, 0, 0, LV.cv.width, LV.cv.height);
+  }
+  function liveTick(now) {
+    LV.raf = 0;
+    if (!liveActive()) { LV.last = 0; return; }
+    var fading = LV.layers.length > 1;
+    if (LV.last && now - LV.last < (fading ? 30 : 62)) { LV.raf = requestAnimationFrame(liveTick); return; }
+    var dt = LV.last ? Math.min(0.25, (now - LV.last) / 1000) : 0;
+    LV.last = now;
+    var target = M.playing ? 1 : 0;
+    LV.speed += (target - LV.speed) * Math.min(1, dt * 1.4);
+    if (!target && LV.speed < 0.01) LV.speed = 0;
+    LV.t += dt * LV.speed;
+    if (fading) {
+      var top = LV.layers[LV.layers.length - 1];
+      top.a = Math.min(1, top.a + dt / 1.1);
+      if (top.a >= 1) LV.layers = [top];
+    }
+    liveDraw();
+    if (LV.layers.length > 1 || LV.speed > 0 || target) LV.raf = requestAnimationFrame(liveTick);
+    else LV.last = 0;
+  }
+  function liveKick() { if (!LV.raf && liveActive()) LV.raf = requestAnimationFrame(liveTick); }
+  function liveMount(art) {
+    if (!liveOn()) { if (LV.cv && LV.cv.parentNode) { LV.cv.parentNode.removeChild(LV.cv); LV.gr.parentNode.removeChild(LV.gr); } return; }
+    if (!LV.cv) {
+      LV.cv = document.createElement('canvas'); LV.cv.className = 'flive'; LV.cv.setAttribute('aria-hidden', 'true');
+      // a faint, still grain over it, so smooth dark colours don't show steps
+      LV.gr = document.createElement('div'); LV.gr.className = 'fgrain';
+      try {
+        var gc = canvas(128, 128), gx = gc.getContext('2d'), gd = gx.createImageData(128, 128);
+        for (var i = 0; i < gd.data.length; i += 4) { var v = Math.random() * 255; gd.data[i] = gd.data[i + 1] = gd.data[i + 2] = v; gd.data[i + 3] = 255; }
+        gx.putImageData(gd, 0, 0);
+        LV.gr.style.backgroundImage = 'url(' + gc.toDataURL('image/png') + ')';
+      } catch (e) { }
+    }
+    xp.insertBefore(LV.cv, xp.querySelector('.fsoft'));
+    xp.insertBefore(LV.gr, xp.querySelector('.fsoft'));
+    if (art !== LV.src) {
+      LV.src = art;
+      var put = function (cv) {
+        if (LV.src !== art) return;
+        var first = !LV.layers.length || xp.classList.contains('enter'), L = { c: cv, a: first ? 1 : 0, bd: null };
+        if (art) artBackdrop(art, D.fdk ? D.geo1 : D.geo, function (url) {
+          if (!url) return;
+          var im = new Image();
+          im.onload = function () { L.bd = im; L.an = null; if (liveActive() && !LV.raf) liveDraw(); };
+          im.src = url;
+        });
+        if (first) LV.layers = [L];
+        else {
+          LV.layers.push(L);
+          if (LV.layers.length > 2) { LV.layers = LV.layers.slice(-2); LV.layers[0].a = 1; }
+        }
+        if (first) { LV.last = 0; if (liveActive()) liveDraw(); }
+        liveKick();
+      };
+      if (!art) put(null);
+      else loadImg(art, function (img) { var cv = null; try { cv = liveSrc(img); } catch (e) { } put(cv); }, function () { put(null); });
+    }
+    liveKick();
   }
 
   function outLabel() { return OUT.label || 'Sound'; }
@@ -1278,12 +1539,24 @@
       '<div class="fbt">' + (sp ? '<button data-sp="shuffle" class="fic" aria-label="Shuffle">' + ic('shuffle') + '</button>' : '<span class="fic"></span>') +
       '<button class="fout' + (M.dev ? ' rem' : '') + (LB.on && LB.mode === 'out' ? ' on' : '') + '" data-out="1" aria-label="Play on: ' + esc(foutLabel()) + '">' + foutInner() + '</button>' +
       '<button data-qt="1" class="fic xqk' + (LB.on && LB.mode === 'lib' ? ' on' : '') + '" aria-label="Music: Up next, Search, Liked Songs, Playlists">' + ic('list') + '</button></div></div>';
+    var fart = xp.querySelector('.fart:not(.fold)'), pbd = false;
+    if (kept.same) { for (var ki = 0; ki < kept.nodes.length; ki++) if (kept.nodes[ki].classList.contains('fpbo')) pbd = true; } // the cover kept on screen
+    else pbd = !!(fart && paintPB(fart, art));
     restoreArt(xp, kept, '.fbg,.fsoft,.fart');
+    xp.classList.toggle('fhq', !!pbd);
+    liveMount(art);
     // One backdrop for each layout (dock hidden, dock shown); swiping the dock cross-fades between them.
     var bg = xp.querySelector('.fbg:not(.fbg1):not(.fold)'), bg1 = xp.querySelector('.fbg1:not(.fold)');
     if (!kept.same) paintSoft(xp.querySelector('.fsoft:not(.fold)'), art);
     if (!kept.same || (bg && bg.getAttribute('data-g') !== geoKey(D.geo))) paintBackdrop(bg, art, D.geo);
     if (!kept.same || (bg1 && bg1.getAttribute('data-g') !== geoKey(D.geo1))) paintBackdrop(bg1, art, D.geo1);
+    // Not made yet (the player opened before it was): make it, then swap it in once. Only when it's missing, so a
+    // redraw can never ask for another redraw.
+    if (!pbd && art && pbOn() && !pbCache[art + '|' + geoKey(D.geo)]) {
+      artPB(art, D.geo, function () {
+        if (M.art === art && Q.open && fullArt() && pbCache[art + '|' + geoKey(D.geo)]) { ART.quiet = true; renderExpanded(); ART.quiet = false; }
+      });
+    }
     // A light cover: the dock's glass (when it's shown) tints darker so the clock and icons still stand out.
     artLight(art, function (l) { ui.classList.toggle('dlt', isLight(l) && ui.classList.contains('dfa')); });
     libSync(); renderQueue(); renderSpControls(); updateProgress(); updateFaders();
@@ -1327,6 +1600,13 @@
     if (!drive()) return;
     if (Q.open) { closeExpanded(true); }
     renderMusic();
+  }
+
+  function setFabg(v) {
+    S.fabg = v === 'still' ? 'still' : 'live';
+    store('pd.fabg', S.fabg);
+    all('[data-fabg]').forEach(function (b) { var on = b.getAttribute('data-fabg') === S.fabg; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    if (Q.open && fullArt()) renderExpanded();
   }
 
   // Big player: the cover's colours glow behind a large cover, the song, the transport and Up next.
@@ -2200,6 +2480,10 @@
       '<div class="tpm"' + (isDrive(S.theme) ? '' : ' hidden') + '><span><b>Music</b><small>The song card and the big player</small></span><span class="tpseg" role="group" aria-label="Music style">' +
       [['classic', 'Classic'], ['art', 'Full art']].map(function (o) {
         return '<button data-music="' + o[0] + '" aria-pressed="' + (S.music === o[0]) + '"' + (S.music === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
+      }).join('') + '</span></div>' +
+      '<div class="tpm"' + (isDrive(S.theme) ? '' : ' hidden') + '><span><b>Background</b><small>Behind the Full art player</small></span><span class="tpseg" role="group" aria-label="Full art background">' +
+      [['live', 'Moving'], ['still', 'Still']].map(function (o) {
+        return '<button data-fabg="' + o[0] + '" aria-pressed="' + (S.fabg === o[0]) + '"' + (S.fabg === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>';
       }).join('') + '</span></div><p>Each phone remembers its own pick.</p></div>';
     tp.hidden = false;
   }
@@ -2418,6 +2702,8 @@
     if (target === tp || closest(target, '[data-tpx]')) { click(); closePicker(); return; }
     var mus = closest(target, '[data-music]');
     if (mus) { click(); setMusic(mus.getAttribute('data-music')); return; }
+    var fbgb = closest(target, '[data-fabg]');
+    if (fbgb) { click(); setFabg(fbgb.getAttribute('data-fabg')); return; }
     var pick = closest(target, '[data-theme]');
     if (pick) { click(); pickTheme(pick.getAttribute('data-theme')); return; }
 
@@ -2932,7 +3218,7 @@
   fsShow();
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') { clearInterval(ticker); return; }
-    syncTicker();
+    syncTicker(); liveKick();
     if (!ws || ws.readyState > 1) { retry = 0; connect(); }
   });
 

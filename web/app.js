@@ -41,6 +41,12 @@
     back: '<path d="M15 4.5L7.5 12l7.5 7.5" stroke-width="2.8"/>',
     down: '<path d="M5 9l7 7 7-7" stroke-width="2.6"/>',
     list: '<path d="M9.5 6h11M9.5 12h11M9.5 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/>',
+    plus: '<path d="M12 5v14M5 12h14" stroke-width="2.4"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.8-4.8" stroke-width="2.4"/>',
+    laptop: '<rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M2 19.5h20"/>',
+    mobile: '<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/>',
+    tv: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="2.6"/>',
     star: '<path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" stroke-width="1.6"/>',
     // Drive's transport keys: filled shapes with soft corners drawn into them, like Apple's symbols.
     rplay: '<path d="M7.5 5.2c0-1.1 1.2-1.8 2.2-1.2l10.6 6.8c.9.6.9 1.9 0 2.4L9.7 20c-1 .6-2.2-.1-2.2-1.2z" fill="currentColor" stroke="none"/>',
@@ -108,7 +114,9 @@
   var GM = { active: false, mode: 'auto' };
   var LS = {}, cpuHist = [], viewSent = null; // live tiles: latest numbers from the laptop, CPU history for the sparkline
   var Q = { open: false, loaded: false, spotify: false, configured: false, connected: false, items: [] };
-  var stage = $('stage'), ui = $('ui'), ov = $('ov'), txt = $('txt'), xp = $('xp'), tp = $('tp');
+  var stage = $('stage'), ui = $('ui'), ov = $('ov'), txt = $('txt'), xp = $('xp'), tp = $('tp'), lb = $('flib');
+  // A page cached from before 1.6 has no Music panel: add it.
+  if (!lb) { lb = document.createElement('div'); lb.className = 'flib'; lb.id = 'flib'; lb.hidden = true; stage.insertBefore(lb, xp.nextSibling); }
   applyTheme(store('pd.themeOverride') || S.theme);
   var ws = null, retry = 0, retryTimer = 0, msgTimer = 0, ticker = 0, scale = 1;
   var BACKOFF = [500, 1000, 2000, 4000, 8000, 10000];
@@ -219,7 +227,11 @@
       patchTiles();
     } else if (m.t === 'outputs') {
       OUT.label = m.label || m.name || ''; OUT.head = !!m.head;
-      all('.fout').forEach(function (b) { b.innerHTML = ic(OUT.head ? 'phones' : 'spk') + '<span>' + esc(outLabel()) + '</span>'; b.setAttribute('aria-label', 'Sound output: ' + outLabel()); });
+      paintOut();
+    } else if (m.t === 'devs') {
+      onDevs(m);
+    } else if (m.t === 'lib') {
+      onLib(m);
     } else if (m.t === 'toast') {
       toast(m.text);
     } else if (m.t === 'denied') {
@@ -265,10 +277,12 @@
     M.app = m.app || ''; M.icon = m.icon || ''; M.theme = m.theme || ''; M.title = m.title || ''; M.artist = m.artist || ''; M.album = m.album || '';
     M.playing = !!m.playing; M.pos = m.pos || 0; M.dur = m.dur || 0; M.at = Date.now();
     M.art = art; M.canPrev = !!m.canPrev; M.canNext = !!m.canNext;
+    var dev = M.dev; M.dev = m.has && m.dev || ''; M.devType = m.devType || '';
     MW.last = key;
     var after = [M.has, M.app, M.icon, M.theme, M.title, M.artist, M.album, M.playing, M.art, M.canPrev, M.canNext, M.dur > 0].join('|');
     if (before !== after) { renderMusic(); if (Q.open) renderExpanded(); }
-    else updateProgress();
+    else { updateProgress(); if (dev !== M.dev) paintOut(); }
+    if (LB.on) libMark();
     ART.quiet = false;
     if ((Q.open || dashShown()) && oldTrack !== M.title + '|' + M.artist) send({ t: 'queue' });
     syncTicker();
@@ -893,7 +907,7 @@
     var anim = drive() && motion() && xp.hidden, src = null;
     var se = anim && artSpot();
     if (se) src = box(se);
-    Q.open = true; Q.loaded = false; Q.dq = false; D.vol = false;
+    Q.open = true; Q.loaded = false; Q.dq = false; D.vol = false; LB.on = false;
     clearTimeout(D.xt);
     D.xa = anim ? 'enter' : '';
     renderExpanded();
@@ -913,6 +927,8 @@
   // instant: no animation (a re-render, a theme change).
   function closeExpanded(instant) {
     Q.open = false; D.vol = false;
+    if (LB.on) { LB.on = false; libBlur(); }
+    libSync();
     if (!drive()) { xp.hidden = true; return; }
     clearTimeout(D.xt);
     // Full art: the dashboard comes back at once, under the player's fading blur (set before anything reads layout).
@@ -1243,7 +1259,7 @@
     var art = M.has && M.art ? M.art : '';
     var kept = keepArt(xp, '.fbg,.fsoft,.fart', art);
     var src = M.has ? '<span class="fsrc">' + (M.icon ? '<img src="' + esc(M.icon) + '" alt="">' : '') + esc(M.app || '') + '</span>' : '<span></span>';
-    xp.className = 'xp dpx fa' + (D.fdk ? ' dk' : '') + (Q.dq ? ' qon' : '') + (D.xa ? ' ' + D.xa : '');
+    xp.className = 'xp dpx fa' + (D.fdk ? ' dk' : '') + (D.xa ? ' ' + D.xa : '');
     xp.innerHTML =
       '<div class="fbg" data-a="' + esc(art) + '"></div>' +
       '<div class="fbg fbg1" data-a="' + esc(art) + '"></div>' +
@@ -1260,9 +1276,8 @@
       '<button data-m="next" aria-label="Next"' + (M.has && M.canNext ? '' : ' disabled') + '>' + tic('next') + '</button></div>' +
       '<div class="fvol">' + ic('vlo') + '<div class="fader"><div class="slot"><i class="vfill"></i></div><div class="cap"></div></div>' + ic('vhi') + '</div>' +
       '<div class="fbt">' + (sp ? '<button data-sp="shuffle" class="fic" aria-label="Shuffle">' + ic('shuffle') + '</button>' : '<span class="fic"></span>') +
-      '<button class="fout" data-out="1" aria-label="Sound output: ' + esc(outLabel()) + '">' + ic(OUT.head ? 'phones' : 'spk') + '<span>' + esc(outLabel()) + '</span></button>' +
-      '<button data-qt="1" class="fic xqk' + (Q.dq ? ' on' : '') + '" aria-label="Up next">' + ic('list') + '</button></div></div>' +
-      '<div class="xq dqp"><h3>Up next<span id="qhint"></span></h3><div class="qlist" id="qlist"></div></div>';
+      '<button class="fout' + (M.dev ? ' rem' : '') + (LB.on && LB.mode === 'out' ? ' on' : '') + '" data-out="1" aria-label="Play on: ' + esc(foutLabel()) + '">' + foutInner() + '</button>' +
+      '<button data-qt="1" class="fic xqk' + (LB.on && LB.mode === 'lib' ? ' on' : '') + '" aria-label="Music: Up next, Search, Liked Songs, Playlists">' + ic('list') + '</button></div></div>';
     restoreArt(xp, kept, '.fbg,.fsoft,.fart');
     // One backdrop for each layout (dock hidden, dock shown); swiping the dock cross-fades between them.
     var bg = xp.querySelector('.fbg:not(.fbg1):not(.fold)'), bg1 = xp.querySelector('.fbg1:not(.fold)');
@@ -1271,7 +1286,7 @@
     if (!kept.same || (bg1 && bg1.getAttribute('data-g') !== geoKey(D.geo1))) paintBackdrop(bg1, art, D.geo1);
     // A light cover: the dock's glass (when it's shown) tints darker so the clock and icons still stand out.
     artLight(art, function (l) { ui.classList.toggle('dlt', isLight(l) && ui.classList.contains('dfa')); });
-    renderQueue(); renderSpControls(); updateProgress(); updateFaders();
+    libSync(); renderQueue(); renderSpControls(); updateProgress(); updateFaders();
     marqueeLoop(xp.querySelector('.ftx')); // when it's on screen; openExpanded starts it otherwise
   }
 
@@ -1401,6 +1416,7 @@
   // Up next can be hidden to give the song the whole screen; the choice is kept on this phone.
   function queueShown() { return store('pd.queue') !== 'off'; }
   function toggleQueue() {
+    if (fullArt()) { libToggle('lib'); return; }
     if (drive()) {
       // Drive: Up next slides in over the cover; the volume pop-up closes so the two never overlap.
       Q.dq = !Q.dq; D.vol = false;
@@ -2289,13 +2305,13 @@
   function setFaDock(on) {
     if (D.fdk === on) return;
     D.fdk = on; store('pd.fadock', on ? 'on' : 'off');
-    ui.classList.toggle('dfk', on); xp.classList.toggle('dk', on);
+    ui.classList.toggle('dfk', on); xp.classList.toggle('dk', on); lb.classList.toggle('dk', on);
   }
   document.addEventListener('touchstart', function (e) {
     FS = null;
     if (!fullArt() || !Q.open || xp.hidden || DK.edit) return;
     var t = e.changedTouches[0], st = box(stage), x = (sx(t) - st.left) / scale, y = (sy(t) - st.top) / scale;
-    var onDock = !!closest(e.target, '.dock'), inPanel = closest(e.target, '.fpn') || closest(e.target, '.xq');
+    var onDock = !!closest(e.target, '.dock'), inPanel = closest(e.target, '.fpn') || closest(e.target, '.xq') || closest(e.target, '.flib');
     FS = { id: t.identifier, x: sx(t), y: sy(t),
       edge: !D.fdk && x < 96,
       dock: D.fdk && (onDock || x < D.geo1.fal + 30),
@@ -2409,7 +2425,11 @@
     if (!t || t.disabled) return;
     if (t.hasAttribute('data-qt')) { t.classList.add('pr'); click(); toggleQueue(); return; }
     if (t.hasAttribute('data-xclose')) { t.classList.add('pr'); click(); closeExpanded(); return; }
-    if (t.hasAttribute('data-out')) { t.classList.add('pr'); click(); if (!send({ t: 'output' })) toast('Laptop offline'); return; }
+    if (t.hasAttribute('data-out')) {
+      t.classList.add('pr'); click();
+      if (fullArt()) libToggle('out'); else if (!send({ t: 'output' })) toast('Laptop offline');
+      return;
+    }
     if (t.hasAttribute('data-p')) {
       // Switch when the finger lifts without moving, so scrolling the tab row doesn't change the page.
       tabTap = { tab: t, id: e.pointerId, x: sx(e) };
@@ -2449,6 +2469,331 @@
   }
   xp.addEventListener('click', queueTap);
   ui.addEventListener('click', queueTap);
+
+  // ---------- Spotify in Full art: "Play on" and the Music panel ----------
+  // Both slide in over the cover, so the song's keys and volume stay in reach on the right. The panel is a layer of
+  // its own beside the player: a new song redraws the player, never the panel, so the search box keeps its keyboard.
+  // Play on: Spotify's devices (Spotify Connect) and this laptop's outputs. Music: Up next, Search, Liked, Playlists.
+  function blank() { return { items: [], total: -1, err: '', loading: false, at: 0, coll: false }; }
+  var LB = { on: false, mode: 'lib', tab: store('pd.ltab') || 'next', built: '', devs: null, moving: '', q: '', kind: 'track', kb: false, kbt: 0,
+    liked: blank(), pls: blank(), sr: blank(), det: null, dl: blank(), qt: 0, sc: 0 };
+  if (['next', 'search', 'liked', 'pls'].indexOf(LB.tab) < 0) LB.tab = 'next';
+
+  // The speaker pill: the device Spotify plays on when it isn't this laptop, else the laptop's output.
+  function foutLabel() { return M.dev || outLabel(); }
+  function devIcon(type) {
+    type = (type || '').toLowerCase();
+    return type === 'computer' ? 'laptop' : type === 'smartphone' || type === 'tablet' ? 'mobile' : type === 'tv' || type === 'castvideo' || type === 'gameconsole' ? 'tv' : 'spk';
+  }
+  function devKind(type) {
+    return { smartphone: 'Phone', tablet: 'Tablet', computer: 'Computer', speaker: 'Speaker', tv: 'TV', castaudio: 'Cast speaker', castvideo: 'Chromecast',
+      avr: 'Receiver', stb: 'TV box', gameconsole: 'Game console', automobile: 'Car', audiodongle: 'Speaker' }[(type || '').toLowerCase()] || type || 'Device';
+  }
+  function foutInner() { return ic(M.dev ? devIcon(M.devType) : OUT.head ? 'phones' : 'spk') + '<span>' + esc(foutLabel()) + '</span>'; }
+  function paintOut() {
+    all('.fout').forEach(function (b) { b.innerHTML = foutInner(); b.classList.toggle('rem', !!M.dev); b.setAttribute('aria-label', 'Play on: ' + foutLabel()); });
+    if (LB.on && LB.mode === 'out') libFill();
+  }
+
+  function libToggle(mode) {
+    if (LB.on && LB.mode === mode) { LB.on = false; libBlur(); }
+    else {
+      libBlur();
+      LB.on = true; LB.mode = mode;
+      if (mode === 'out') { if (!send({ t: 'devs' })) toast('Laptop offline'); }
+      else libTab(LB.tab, true);
+    }
+    libSync();
+  }
+  // Shows or hides the panel to match the player, and lights the button that opened it.
+  function libSync() {
+    var on = LB.on && Q.open && fullArt();
+    lb.hidden = !(Q.open && fullArt());
+    lb.className = 'flib' + (on ? ' on' : '') + (D.fdk ? ' dk' : '') + (on && LB.kb ? ' kb' : '') + (LB.mode === 'out' ? ' out' : '');
+    xp.classList.toggle('lbon', on); // the player's own close key hides under the panel
+    all('.fa [data-qt]').forEach(function (b) { b.classList.toggle('on', on && LB.mode === 'lib'); });
+    all('.fout').forEach(function (b) { b.classList.toggle('on', on && LB.mode === 'out'); });
+    if (on) libFrame();
+  }
+  function libTab(tab, opening) {
+    LB.tab = tab; store('pd.ltab', tab);
+    if (tab === 'liked') libFresh('liked');
+    else if (tab === 'pls') libFresh('pls');
+    else if (tab === 'next' && !opening) send({ t: 'queue' });
+  }
+  // Lists are loaded once and refreshed when you come back to them after a minute.
+  function libFresh(key) { var L = LB[key]; if (L.total < 0 || L.err || Date.now() - L.at > 60000) libLoad(key, false); }
+  function libKey() {
+    if (LB.mode === 'out' || LB.tab === 'next') return '';
+    return LB.det ? 'dl' : LB.tab === 'search' ? 'sr' : LB.tab;
+  }
+  function libLoad(key, more) {
+    var L = LB[key];
+    if (L.loading && !(key === 'sr' && !more)) return; // a new search goes out at once; older answers are dropped
+    if (more && (L.err || L.items.length >= L.total)) return;
+    var msg = { t: 'lib', v: more ? L.items.length : 0 };
+    if (key === 'liked' || key === 'pls') msg.cmd = key;
+    else if (key === 'sr') { msg.cmd = 'search'; msg.text = LB.q; msg.kind = LB.kind; }
+    else { msg.cmd = LB.det.k; msg.id = LB.det.id; if (LB.det.k === 'al') msg.text = LB.det.i || ''; }
+    L.loading = true;
+    if (!send(msg)) { L.loading = false; L.err = 'offline'; }
+  }
+  function onLib(m) {
+    var key = m.cmd === 'search' ? 'sr' : m.cmd === 'pl' || m.cmd === 'al' ? 'dl' : m.cmd;
+    var L = LB[key];
+    if (!L) return;
+    if (key === 'sr' && (m.q !== LB.q || m.kind !== LB.kind)) return; // an answer to an older search
+    if (key === 'dl' && (!LB.det || m.id !== LB.det.id)) return;
+    L.loading = false; L.at = Date.now();
+    if (m.err) { L.err = m.err; if (!m.off) L.items = []; }
+    else {
+      var got = m.items || [];
+      if (m.off && m.off !== L.items.length) return; // a page that no longer fits
+      L.err = ''; L.items = m.off ? L.items.concat(got) : got; L.total = m.total || 0; L.coll = !!m.coll;
+    }
+    if (LB.on && libKey() === key) libFill();
+  }
+  function onDevs(m) {
+    LB.devs = m; LB.moving = '';
+    if (LB.on && LB.mode === 'out') libFill();
+  }
+
+  // The panel's frame (tabs, search box) is built when the tab changes; the list under it as answers arrive.
+  function libFrame() {
+    var det = LB.det && (LB.tab === 'pls' || LB.tab === 'search');
+    var key = LB.mode === 'out' ? 'out' : LB.tab + (det ? ':' + LB.det.id : '');
+    if (LB.built !== key) {
+      LB.built = key;
+      var h;
+      if (LB.mode === 'out') h = '<div class="lhd"><h3>Play on</h3><button class="lx" data-lx="1" aria-label="Close">' + ic('down') + '</button></div>';
+      else {
+        h = '<div class="ltabs" role="tablist">' + [['next', 'Up next'], ['search', 'Search'], ['liked', 'Liked'], ['pls', 'Playlists']].map(function (t) {
+          var on = LB.tab === t[0];
+          return '<button role="tab" data-lt="' + t[0] + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + '>' + t[1] + '</button>';
+        }).join('') + '</div>';
+        if (LB.tab === 'search' && !det) {
+          h += '<div class="lsr"><label class="lsq">' + ic('search') + '<input id="lsq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" ' +
+            'autocapitalize="off" spellcheck="false" placeholder="Songs, albums, playlists" aria-label="Search Spotify" value="' + esc(LB.q) + '"></label>' +
+            '<div class="lchips">' + [['track', 'Songs'], ['album', 'Albums'], ['playlist', 'Playlists']].map(function (k) {
+              return '<button data-lk="' + k[0] + '"' + (LB.kind === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>';
+            }).join('') + '</div><button class="ldone" data-lkb="1">Done</button></div>';
+        }
+      }
+      var next = LB.mode === 'lib' && LB.tab === 'next';
+      lb.innerHTML = h + '<div class="lbody qlist" id="' + (next ? 'qlist' : 'lbody') + '"></div>';
+      var inp = $('lsq');
+      if (inp) {
+        inp.addEventListener('input', libInput);
+        // Leaving the box, the panel waits a moment before it narrows, so a tap on a chip or a song lands where it was aimed.
+        inp.addEventListener('focus', function () { clearTimeout(LB.kbt); libKb(true); });
+        inp.addEventListener('blur', function () { clearTimeout(LB.kbt); LB.kbt = setTimeout(function () { libKb(false); }, 350); });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
+      }
+    }
+    libFill();
+  }
+  function libFill() {
+    if (LB.mode === 'lib' && LB.tab === 'next') { renderQueue(); return; }
+    var el = $('lbody');
+    if (!el) return;
+    el.innerHTML = LB.mode === 'out' ? outBody() : LB.det && (LB.tab === 'pls' || LB.tab === 'search') ? detBody() :
+      LB.tab === 'search' ? srBody() : LB.tab === 'liked' ? likedBody() : plsBody();
+  }
+  // A new song: mark it in the list that's showing.
+  function libMark() { if (LB.mode === 'lib' && LB.tab !== 'next') libFill(); }
+
+  function lnote(t) { return '<p class="qnote">' + t + '</p>'; }
+  // Loading, a problem, or nothing in the list: the line to show instead of it.
+  function libState(L, empty) {
+    if (L.err && !L.items.length) {
+      var e = L.err;
+      if (e === 'setup') return lnote('To use this, connect Spotify: create a free app at developer.spotify.com, put its Client ID in deck.json as "spotifyClientId", then choose <b>Connect Spotify</b> in the tray menu.');
+      if (e === 'connect') return lnote('Choose <b>Connect Spotify</b> in the CapDeck tray menu on the laptop.');
+      if (e === 'scope') return lnote('Choose <b>Connect Spotify</b> in the tray menu once more to see your playlists here.');
+      if (e === 'offline') return lnote('Laptop offline.');
+      return lnote('Spotify didn\'t answer. <button class="lretry" data-lr="1">Try again</button>');
+    }
+    if (L.total < 0 || (L.loading && !L.items.length)) return lnote('Loading…');
+    return L.items.length ? '' : lnote(empty);
+  }
+  function lmore(L) { return L.loading && L.items.length ? '<p class="qnote lmore">Loading…</p>' : ''; }
+  function limg(src) { return src ? '<img src="' + esc(src) + '" alt="">' : '<i class="qph"></i>'; }
+  function trackRow(t, i, plus) {
+    var cur = M.has && t.t === M.title;
+    return '<div class="qi lt' + (cur ? ' cur' : '') + '" data-li="' + i + '">' + limg(t.i) +
+      '<div><b>' + esc(t.t) + '</b><span>' + esc(t.a) + '</span></div>' +
+      (plus ? '<button class="ladd" data-lq="' + i + '" aria-label="Add ' + esc(t.t) + ' to Up next">' + ic('plus') + '</button>' : '<em>' + (t.d ? fmt(t.d) : '') + '</em>') + '</div>';
+  }
+  function tracks(L, plus) { return L.items.map(function (t, i) { return trackRow(t, i, plus); }).join('') + lmore(L); }
+
+  function likedBody() {
+    var L = LB.liked, st = libState(L, 'No liked songs yet. Tap the star in the player to add the song that\'s playing.');
+    if (st) return st;
+    return '<div class="lhead"><div><b>Liked Songs</b><span>' + L.total.toLocaleString() + (L.total === 1 ? ' song' : ' songs') + '</span></div>' +
+      '<button class="lplay" data-lplay="1">' + ic('shuffle') + 'Shuffle</button></div>' + tracks(L);
+  }
+  function plsBody() {
+    var L = LB.pls, st = libState(L, 'No playlists yet.');
+    if (st) return st;
+    return '<div class="lgrid">' + L.items.map(function (p, i) {
+      return '<div class="ltile" data-lc="' + i + '">' + limg(p.i) + '<b>' + esc(p.n) + '</b><span>' + esc(p.s) + '</span></div>';
+    }).join('') + '</div>' + lmore(L);
+  }
+  function srBody() {
+    if (!LB.q.trim()) return lnote('Type to search Spotify.');
+    var L = LB.sr, st = libState(L, 'Nothing found.');
+    if (st) return st;
+    if (!L.coll) return tracks(L, true);
+    return L.items.map(function (p, i) {
+      return '<div class="qi lt" data-lc="' + i + '">' + limg(p.i) + '<div><b>' + esc(p.n) + '</b><span>' + esc(p.s) + '</span></div><em>' + ic('back') + '</em></div>';
+    }).join('') + lmore(L);
+  }
+  function detBody() {
+    var d = LB.det, L = LB.dl;
+    var h = '<div class="ldet"><button class="lbk" data-lbk="1" aria-label="Back">' + ic('back') + '</button>' + limg(d.i) +
+      '<div><b>' + esc(d.n) + '</b><span>' + esc(d.s) + '</span></div></div>' +
+      '<div class="lacts"><button class="lplay" data-lplay="0">' + ic('rplay') + 'Play</button><button class="lplay alt" data-lplay="1">' + ic('shuffle') + 'Shuffle</button></div>';
+    if (L.err === 'locked') return h + lnote('Spotify doesn\'t share the songs of this playlist with apps like CapDeck. Play and Shuffle still work.');
+    return h + (libState(L, d.k === 'al' ? 'This album has no songs.' : 'This playlist is empty.') || tracks(L));
+  }
+  function outBody() {
+    var dv = LB.devs;
+    if (!dv) return lnote('Looking for devices…');
+    var items = dv.items || [], pc = null, others = [];
+    items.forEach(function (d) { if (d.pc && !pc) pc = d; else others.push(d); });
+    // Nothing playing anywhere: the laptop counts as where the music is.
+    var lapOn = pc ? pc.on || (!M.dev && !items.some(function (d) { return d.on; })) : !M.dev;
+    var sub = function (d, on) {
+      return LB.moving === d.id ? 'Moving the music…' : on ? (M.has && M.playing ? 'Playing now' : 'Plays here') : d.pc ? 'Tap to play here' : devKind(d.type);
+    };
+    var h = '<div class="ldev lap' + (lapOn ? ' on' : '') + '"' + (pc && !lapOn ? ' data-ld="' + esc(pc.id) + '"' : '') + '><i class="ldi">' + ic('laptop') + '</i>' +
+      '<div><b>This laptop</b><span>' + (pc ? sub(pc, lapOn) : lapOn ? 'Plays here' : 'Open Spotify on the laptop to play here') + '</span></div>' + (lapOn ? ic('check') : '') + '</div>';
+    if (dv.outs && dv.outs.length > 1) h += '<div class="louts">' + dv.outs.map(function (o) {
+      return '<button data-lo="' + esc(o.id) + '"' + (o.on ? ' class="on"' : '') + '>' + ic(o.head ? 'phones' : 'spk') + esc(o.label) + '</button>';
+    }).join('') + '</div>';
+    h += others.map(function (d) {
+      return '<div class="ldev' + (d.on ? ' on' : '') + '"' + (d.on ? '' : ' data-ld="' + esc(d.id) + '"') + '><i class="ldi">' + ic(devIcon(d.type)) + '</i>' +
+        '<div><b>' + esc(d.name) + '</b><span>' + sub(d, d.on) + '</span></div>' + (d.on ? ic('check') : '') + '</div>';
+    }).join('');
+    if (!dv.connected) h += lnote(dv.configured ? 'Choose <b>Connect Spotify</b> in the tray menu to play on your phone, speakers and TVs.'
+      : 'Connect Spotify (see "spotifyClientId" in deck.json) to play on your phone, speakers and TVs.');
+    else if (!dv.control) h += lnote('Choose <b>Connect Spotify</b> in the tray menu once more to move the music between devices.');
+    else if (!others.length) h += lnote('Your phone, speakers and TVs show here while Spotify is open on them.');
+    return h;
+  }
+
+  function libInput() {
+    LB.q = this.value;
+    clearTimeout(LB.qt);
+    if (!LB.q.trim()) { LB.sr = blank(); libFill(); return; }
+    LB.qt = setTimeout(function () { libLoad('sr', false); if (!LB.sr.items.length) libFill(); }, 300);
+  }
+  // The keyboard is up: the panel spreads over the whole width and ends where the keyboard starts.
+  function libKb(on) {
+    LB.kb = on;
+    lb.classList.toggle('kb', on && LB.on);
+    if (!on) { lb.style.bottom = ''; window.scrollTo(0, 0); }
+    kbFit();
+  }
+  function kbFit() {
+    var vv = window.visualViewport;
+    if (!LB.kb || !vv || ROT) return;
+    var r = stage.getBoundingClientRect();
+    var gap = (r.bottom - (vv.offsetTop + vv.height)) / scale;
+    lb.style.bottom = Math.max(12, gap + 8) + 'px';
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', kbFit); window.visualViewport.addEventListener('scroll', kbFit); }
+  function libBlur() { var i = $('lsq'); if (i && document.activeElement === i) i.blur(); }
+
+  function libPlayTrack(i, row) {
+    var t;
+    if (LB.det) { t = LB.dl.items[i]; if (t) send({ t: 'play', cmd: 'ctx', id: LB.det.u, text: t.u }); }
+    else if (LB.tab === 'search') { t = LB.sr.items[i]; if (t) send({ t: 'play', cmd: 'track', id: t.u }); }
+    else if (LB.tab === 'liked') {
+      var it = LB.liked.items; t = it[i];
+      if (t) send({ t: 'play', cmd: 'liked', id: t.u, list: it.slice(i, i + 50).map(function (x) { return x.u; }) });
+    }
+    if (!t) return;
+    row.classList.add('hit');
+    setTimeout(function () { row.classList.remove('hit'); }, 1400);
+  }
+  function libPlayAll(shuffle) {
+    if (LB.det) { send({ t: 'play', cmd: 'ctx', id: LB.det.u, on: shuffle }); return; }
+    // Liked Songs, shuffled: Spotify plays the whole list; the songs loaded here are a stand-in if it can't.
+    var u = LB.liked.items.map(function (x) { return x.u; });
+    for (var i = u.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = u[i]; u[i] = u[j]; u[j] = x; }
+    send({ t: 'play', cmd: 'liked', on: true, list: u.slice(0, 100) });
+  }
+  function libOpen(p) {
+    var el = $('lbody');
+    LB.sc = el ? el.scrollTop : 0;
+    LB.det = { id: p.id, u: p.u, n: p.n, s: p.s, i: p.i, k: p.u.indexOf(':album:') > 0 ? 'al' : 'pl' };
+    LB.dl = blank();
+    libLoad('dl', false);
+    libSync();
+  }
+  function libXfer(id) {
+    if (!send({ t: 'xfer', id: id })) { toast('Laptop offline'); return; }
+    LB.moving = id;
+    libFill();
+  }
+
+  lb.addEventListener('click', function (e) {
+    var t = e.target, b;
+    if ((b = closest(t, '[data-lx]'))) { click(); LB.on = false; libSync(); return; }
+    if ((b = closest(t, '[data-lt]'))) {
+      var tab = b.getAttribute('data-lt');
+      click(); LB.det = null; libTab(tab); libSync();
+      if (tab === 'search' && !LB.q) { var inp = $('lsq'); if (inp) inp.focus(); }
+      return;
+    }
+    if ((b = closest(t, '[data-lk]'))) {
+      click(); LB.kind = b.getAttribute('data-lk'); LB.sr = blank();
+      lb.querySelectorAll('[data-lk]').forEach(function (c) { c.classList.toggle('on', c === b); });
+      if (LB.q.trim()) libLoad('sr', false);
+      libFill();
+      return;
+    }
+    if ((b = closest(t, '[data-lkb]'))) { click(); libBlur(); return; }
+    if ((b = closest(t, '[data-lr]'))) { click(); var k = libKey(); if (k) { LB[k].err = ''; LB[k].total = -1; libLoad(k, false); libFill(); } return; }
+    if ((b = closest(t, '[data-lbk]'))) {
+      click(); LB.det = null; libSync();
+      var el = $('lbody'); if (el) el.scrollTop = LB.sc;
+      return;
+    }
+    if ((b = closest(t, '[data-lplay]'))) { click(); b.classList.add('pr'); libPlayAll(b.getAttribute('data-lplay') === '1'); return; }
+    if ((b = closest(t, '[data-lq]'))) {
+      click(); var tr = LB.sr.items[+b.getAttribute('data-lq')];
+      if (tr && !send({ t: 'play', cmd: 'queue', id: tr.u })) toast('Laptop offline');
+      return;
+    }
+    if ((b = closest(t, '[data-lo]'))) {
+      click();
+      var oid = b.getAttribute('data-lo'), dv = LB.devs;
+      if (!send({ t: 'aout', id: oid })) { toast('Laptop offline'); return; }
+      if (dv && dv.outs) dv.outs.forEach(function (o) { o.on = o.id === oid; });
+      // Music playing elsewhere comes back to the laptop, too.
+      var pc = dv && (dv.items || []).filter(function (d) { return d.pc; })[0];
+      if (pc && M.dev) libXfer(pc.id); else libFill();
+      return;
+    }
+    if ((b = closest(t, '[data-ld]'))) { click(); libXfer(b.getAttribute('data-ld')); return; }
+    if ((b = closest(t, '[data-lc]'))) {
+      click(); var p = (LB.tab === 'search' ? LB.sr : LB.pls).items[+b.getAttribute('data-lc')];
+      if (p) libOpen(p);
+      return;
+    }
+    if ((b = closest(t, '[data-li]'))) { click(); libPlayTrack(+b.getAttribute('data-li'), b); return; }
+    queueTap(e);
+  });
+  // Near the end of a list, the next page.
+  lb.addEventListener('scroll', function (e) {
+    var el = e.target;
+    if (!el.classList || !el.classList.contains('lbody') || el.id !== 'lbody') return;
+    if (el.scrollTop + el.clientHeight < el.scrollHeight - 400) return;
+    var k = libKey();
+    if (k && LB[k].items.length && LB[k].items.length < LB[k].total) libLoad(k, true);
+  }, true);
 
   // ---------- seek bar ----------
   var SK = null;

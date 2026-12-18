@@ -18,7 +18,8 @@ static class Spotify
     static string? _refresh, _access, _verifier, _state;
     /// <summary>Permissions Spotify granted (from the token response), to know whether the controls may be used.</summary>
     static string _granted = "";
-    const string Scopes = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify";
+    const string Scopes = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative";
+    const string Api = "https://api.spotify.com/v1/";
     static DateTimeOffset _expires;
 
     public static Func<string?>? ClientId { get; set; }
@@ -28,6 +29,8 @@ static class Spotify
     public static string RedirectUri => _redirect;
     /// <summary>Connected with the permissions for jumping, shuffle/repeat and Liked Songs (older logins only read).</summary>
     public static bool CanControl => IsConnected && _granted.Contains("user-modify-playback-state") && _granted.Contains("user-library-modify");
+    /// <summary>Connected with the permission to list your playlists (logins before CapDeck 1.6 need a reconnect).</summary>
+    public static bool CanBrowsePlaylists => IsConnected && _granted.Contains("playlist-read-private");
 
     static string TokenFile => Path.Combine(Paths.Data, "spotify.json");
 
@@ -77,7 +80,7 @@ static class Spotify
 
     public static void Disconnect()
     {
-        _refresh = _access = null;
+        _refresh = _access = _me = null;
         _granted = "";
         try { File.Delete(TokenFile); } catch { }
         Log.Write("Spotify disconnected");
@@ -99,7 +102,7 @@ static class Spotify
             if (it.TryGetProperty("artists", out var artists) && artists.ValueKind == JsonValueKind.Array)
                 artist = string.Join(", ", artists.EnumerateArray().Select(a => Str(a, "name")).OfType<string>());
             else if (it.TryGetProperty("show", out var show)) artist = Str(show, "name") ?? "";
-            long dur = it.TryGetProperty("duration_ms", out var d) && d.TryGetInt64(out var dv) ? dv : 0;
+            long dur = it.TryGetProperty("duration_ms", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt64(out var dv) ? dv : 0;
             list.Add(new QueueItem(title, artist, SmallImage(it), dur));
         }
         return list;
@@ -163,6 +166,271 @@ static class Spotify
         return Images(item).OrderByDescending(i => i.w).Select(i => i.url).FirstOrDefault();
     }
 
+    // ---- Spotify Connect: devices, and playing somewhere other than this laptop ----
+
+    public sealed record Device(string Id, string Name, string Type, bool Active, int? Volume);
+
+    /// <summary>Spotify on this laptop: Spotify names its devices after the computer.</summary>
+    public static bool IsThisPc(Device d) =>
+        d.Type.Equals("Computer", StringComparison.OrdinalIgnoreCase) &&
+        (d.Name.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase) || d.Name.Equals(Dns.GetHostName(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The devices Spotify can play on right now (each one's Spotify has to be awake). Null if Spotify can't be reached.</summary>
+    public static async Task<List<Device>?> Devices()
+    {
+        using var doc = await Get(Api + "me/player/devices");
+        if (doc == null || !doc.RootElement.TryGetProperty("devices", out var ds) || ds.ValueKind != JsonValueKind.Array) return null;
+        var list = new List<Device>();
+        foreach (var d in ds.EnumerateArray())
+        {
+            if (d.TryGetProperty("is_restricted", out var r) && r.ValueKind == JsonValueKind.True) continue; // can't be controlled
+            if (ParseDevice(d) is { } dev) list.Add(dev);
+        }
+        return list;
+    }
+
+    static Device? ParseDevice(JsonElement d)
+    {
+        var id = Str(d, "id");
+        if (id == null) return null;
+        int? vol = d.TryGetProperty("volume_percent", out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var vi) ? vi : null;
+        return new Device(id, Str(d, "name") ?? "Device", Str(d, "type") ?? "", d.TryGetProperty("is_active", out var a) && a.ValueKind == JsonValueKind.True, vol);
+    }
+
+    /// <summary>Moves playback to the device and keeps it playing.</summary>
+    public static Task<bool> Transfer(string deviceId) =>
+        Send(HttpMethod.Put, Api + "me/player", Body(w =>
+        {
+            w.WriteStartArray("device_ids"); w.WriteStringValue(deviceId); w.WriteEndArray();
+            w.WriteBoolean("play", true);
+        }));
+
+    public sealed record Playback(Device? Device, bool Playing, long PosMs, long DurMs, string Title, string Artist, string Album,
+                                  string? Cover, string? Uri, DateTimeOffset At)
+    {
+        public long PositionNow()
+        {
+            long p = PosMs + (Playing ? (long)(DateTimeOffset.Now - At).TotalMilliseconds : 0);
+            return Math.Max(0, DurMs > 0 ? Math.Min(p, DurMs) : p);
+        }
+    }
+
+    /// <summary>What Spotify is playing, and where. Null if nothing (or Spotify can't be reached).</summary>
+    public static async Task<Playback?> Now()
+    {
+        using var doc = await Get(Api + "me/player");
+        if (doc == null) return null;
+        var root = doc.RootElement;
+        var dev = root.TryGetProperty("device", out var d) && d.ValueKind == JsonValueKind.Object ? ParseDevice(d) : null;
+        bool playing = root.TryGetProperty("is_playing", out var ip) && ip.ValueKind == JsonValueKind.True;
+        long pos = root.TryGetProperty("progress_ms", out var pm) && pm.ValueKind == JsonValueKind.Number && pm.TryGetInt64(out var pv) ? pv : 0;
+        if (!root.TryGetProperty("item", out var item) || item.ValueKind != JsonValueKind.Object)
+            return new Playback(dev, playing, pos, 0, "", "", "", null, null, DateTimeOffset.Now);
+        string album = item.TryGetProperty("album", out var al) && al.ValueKind == JsonValueKind.Object ? Str(al, "name") ?? "" : "";
+        if (album.Length == 0 && item.TryGetProperty("show", out var show)) album = Str(show, "name") ?? "";
+        long dur = item.TryGetProperty("duration_ms", out var dm) && dm.ValueKind == JsonValueKind.Number && dm.TryGetInt64(out var dv) ? dv : 0;
+        var cover = Images(item).OrderByDescending(i => i.w).Select(i => i.url).FirstOrDefault();
+        return new Playback(dev, playing, pos, dur, Str(item, "name") ?? "", Artists(item), album, cover, Str(item, "uri"), DateTimeOffset.Now);
+    }
+
+    public static Task<bool> Pause() => Send(HttpMethod.Put, Api + "me/player/pause");
+    public static Task<bool> Resume() => Send(HttpMethod.Put, Api + "me/player/play");
+    public static Task<bool> Next() => Send(HttpMethod.Post, Api + "me/player/next");
+    public static Task<bool> Previous() => Send(HttpMethod.Post, Api + "me/player/previous");
+    public static Task<bool> Seek(long ms) => Send(HttpMethod.Put, Api + "me/player/seek?position_ms=" + Math.Max(0, ms));
+    public static Task<bool> SetVolume(int percent, string? deviceId) =>
+        Send(HttpMethod.Put, Api + "me/player/volume?volume_percent=" + Math.Clamp(percent, 0, 100) +
+                             (deviceId != null ? "&device_id=" + Uri.EscapeDataString(deviceId) : ""));
+
+    // ---- Your music: Liked Songs, playlists, albums, search ----
+
+    public sealed record Track(string Uri, string Title, string Artist, string? Art, long Dur);
+    /// <summary>A playlist or an album. Sub is the line under its name; Mine: a playlist you made or share.</summary>
+    public sealed record Coll(string Id, string Uri, string Name, string Sub, string? Art, int Count, bool Mine);
+    public sealed record Page<T>(List<T> Items, int Total);
+
+    const int PageSize = 50;
+    static string? _me;
+
+    /// <summary>Your Spotify user id (for your playlists and Liked Songs).</summary>
+    static async Task<string?> Me()
+    {
+        if (_me != null) return _me;
+        using var doc = await Get(Api + "me");
+        return _me = doc == null ? null : Str(doc.RootElement, "id");
+    }
+
+    /// <summary>Liked Songs, newest first, 50 at a time.</summary>
+    public static async Task<Page<Track>?> Liked(int offset)
+    {
+        using var doc = await Get(Api + $"me/tracks?limit={PageSize}&offset={Math.Max(0, offset)}");
+        return doc == null ? null : Tracks(doc.RootElement, null);
+    }
+
+    /// <summary>Your playlists (made, followed and shared), as Spotify orders them.</summary>
+    public static async Task<Page<Coll>?> Playlists(int offset)
+    {
+        var me = await Me();
+        using var doc = await Get(Api + $"me/playlists?limit={PageSize}&offset={Math.Max(0, offset)}");
+        if (doc == null) return null;
+        var root = doc.RootElement;
+        var list = new List<Coll>();
+        if (root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var p in items.EnumerateArray())
+                if (p.ValueKind == JsonValueKind.Object && ParsePlaylist(p, me) is { } c) list.Add(c); // Spotify leaves holes
+        }
+        else Log.Write("Spotify playlists: unexpected answer " + Short(root.GetRawText()));
+        return new Page<Coll>(list, Total(root));
+    }
+
+    /// <summary>A playlist's songs. Null when Spotify won't share them (playlists Spotify made, or another person's).</summary>
+    public static async Task<Page<Track>?> PlaylistItems(string id, int offset)
+    {
+        var q = $"?limit={PageSize}&offset={Math.Max(0, offset)}";
+        var pid = Uri.EscapeDataString(id);
+        using var doc = await Get(Api + $"playlists/{pid}/items{q}") ?? await Get(Api + $"playlists/{pid}/tracks{q}");
+        return doc == null ? null : Tracks(doc.RootElement, null);
+    }
+
+    /// <summary>An album's songs. They carry no pictures: the album's cover goes on each.</summary>
+    public static async Task<Page<Track>?> AlbumTracks(string id, string? art, int offset)
+    {
+        using var doc = await Get(Api + $"albums/{Uri.EscapeDataString(id)}/tracks?limit={PageSize}&offset={Math.Max(0, offset)}");
+        return doc == null ? null : Tracks(doc.RootElement, art);
+    }
+
+    /// <summary>Songs ("track"), albums or playlists matching the words; Spotify sends at most 10 at a time.</summary>
+    public static async Task<(Page<Track>? Tracks, Page<Coll>? Colls)> Search(string text, string kind, int offset)
+    {
+        kind = kind is "album" or "playlist" ? kind : "track";
+        using var doc = await Get(Api + $"search?q={Uri.EscapeDataString(text)}&type={kind}&limit=10&offset={Math.Max(0, offset)}");
+        if (doc == null || !doc.RootElement.TryGetProperty(kind + "s", out var res) || res.ValueKind != JsonValueKind.Object) return (null, null);
+        if (kind == "track") return (Tracks(res, null), null);
+        var me = kind == "playlist" ? await Me() : null;
+        var list = new List<Coll>();
+        if (res.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            foreach (var it in items.EnumerateArray())
+            {
+                if (it.ValueKind != JsonValueKind.Object) continue; // Spotify leaves holes for playlists it can't show
+                if (kind == "playlist") { if (ParsePlaylist(it, me) is { } p) list.Add(p); continue; }
+                var id = Str(it, "id");
+                var uri = Str(it, "uri");
+                if (id == null || uri == null) continue;
+                int n = it.TryGetProperty("total_tracks", out var tt) && tt.ValueKind == JsonValueKind.Number && tt.TryGetInt32(out var tv) ? tv : 0;
+                list.Add(new Coll(id, uri, Str(it, "name") ?? "", Artists(it), MidImage(it), n, false));
+            }
+        return (null, new Page<Coll>(list, Total(res)));
+    }
+
+    /// <summary>
+    /// Plays a playlist or album (context), from one of its songs (fromUri) or shuffled; or a list of songs (uris).
+    /// context "liked" is Liked Songs. With nothing playing anywhere Spotify has no device to use, so then it starts
+    /// on this laptop (or the first device Spotify knows).
+    /// </summary>
+    public static async Task<bool> Play(string? context, string? fromUri, IReadOnlyList<string>? uris, bool shuffle)
+    {
+        if (context == "liked")
+        {
+            var me = await Me();
+            context = me != null ? $"spotify:user:{me}:collection" : null;
+        }
+        if (context == null && (uris == null || uris.Count == 0)) return false;
+        string body(bool asList) => Body(w =>
+        {
+            if (!asList && context != null)
+            {
+                w.WriteString("context_uri", context);
+                if (fromUri != null && !shuffle) { w.WriteStartObject("offset"); w.WriteString("uri", fromUri); w.WriteEndObject(); }
+            }
+            else
+            {
+                w.WriteStartArray("uris");
+                foreach (var u in uris!.Take(100)) w.WriteStringValue(u);
+                w.WriteEndArray();
+            }
+        });
+        async Task<bool> start(string? device)
+        {
+            var url = Api + "me/player/play" + (device != null ? "?device_id=" + Uri.EscapeDataString(device) : "");
+            if (context != null && await Send(HttpMethod.Put, url, body(false))) return true;
+            // Liked Songs can't always be started as a whole: play the songs the phone has instead.
+            return uris is { Count: > 0 } && await Send(HttpMethod.Put, url, body(true));
+        }
+        if (shuffle) await SetShuffle(true);
+        if (await start(null)) return true;
+        var devices = await Devices();
+        var pick = devices?.FirstOrDefault(IsThisPc) ?? devices?.FirstOrDefault();
+        return pick != null && await start(pick.Id);
+    }
+
+    /// <summary>Adds the song to the end of Up next.</summary>
+    public static Task<bool> AddToQueue(string uri) => Send(HttpMethod.Post, Api + "me/player/queue?uri=" + Uri.EscapeDataString(uri));
+
+    static Page<Track> Tracks(JsonElement page, string? art)
+    {
+        var list = new List<Track>();
+        if (page.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            foreach (var it in items.EnumerateArray())
+            {
+                if (it.ValueKind != JsonValueKind.Object) continue;
+                // Saved songs and playlist entries wrap the song ("track", or "item" since 2026); search and albums don't.
+                var t = it.TryGetProperty("item", out var i1) && i1.ValueKind == JsonValueKind.Object ? i1
+                      : it.TryGetProperty("track", out var i2) && i2.ValueKind == JsonValueKind.Object ? i2 : it;
+                if (t.TryGetProperty("is_local", out var loc) && loc.ValueKind == JsonValueKind.True) continue; // files on someone's own computer
+                var uri = Str(t, "uri");
+                if (uri == null || !uri.StartsWith("spotify:", StringComparison.Ordinal)) continue;
+                long dur = t.TryGetProperty("duration_ms", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt64(out var dv) ? dv : 0;
+                list.Add(new Track(uri, Str(t, "name") ?? "", Artists(t), SmallImage(t) ?? art, dur));
+            }
+        return new Page<Track>(list, Total(page));
+    }
+
+    static Coll? ParsePlaylist(JsonElement p, string? me)
+    {
+        var id = Str(p, "id");
+        var uri = Str(p, "uri");
+        if (id == null || uri == null) return null;
+        string owner = "", ownerName = "";
+        if (p.TryGetProperty("owner", out var o) && o.ValueKind == JsonValueKind.Object)
+        {
+            owner = Str(o, "id") ?? "";
+            ownerName = Str(o, "display_name") ?? owner;
+        }
+        bool mine = (me != null && owner == me) || (p.TryGetProperty("collaborative", out var co) && co.ValueKind == JsonValueKind.True);
+        int count = 0;
+        foreach (var key in new[] { "items", "tracks" })
+            if (p.TryGetProperty(key, out var tr) && tr.ValueKind == JsonValueKind.Object && tr.TryGetProperty("total", out var tt) && tt.ValueKind == JsonValueKind.Number && tt.TryGetInt32(out count)) break;
+        var sub = mine || ownerName.Length == 0 ? (count == 1 ? "1 song" : $"{count:N0} songs") : "by " + ownerName;
+        return new Coll(id, uri, Str(p, "name") ?? "", sub, MidImage(p), count, mine);
+    }
+
+    static string Artists(JsonElement item) =>
+        item.TryGetProperty("artists", out var a) && a.ValueKind == JsonValueKind.Array
+            ? string.Join(", ", a.EnumerateArray().Select(x => Str(x, "name")).OfType<string>())
+            : item.TryGetProperty("show", out var show) ? Str(show, "name") ?? "" : "";
+
+    static int Total(JsonElement page) => page.TryGetProperty("total", out var t) && t.ValueKind == JsonValueKind.Number && t.TryGetInt32(out var n) ? n : 0;
+
+    /// <summary>A picture big enough for a grid tile (Spotify's 300 px one), else whatever there is.</summary>
+    static string? MidImage(JsonElement item)
+    {
+        var imgs = Images(item).ToList();
+        return imgs.Where(i => i.w >= 200).OrderBy(i => i.w).Select(i => i.url).FirstOrDefault() ?? imgs.Select(i => i.url).FirstOrDefault();
+    }
+
+    static string Body(Action<Utf8JsonWriter> write)
+    {
+        using var ms = new MemoryStream();
+        using (var w = new Utf8JsonWriter(ms))
+        {
+            w.WriteStartObject();
+            write(w);
+            w.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
     // ---- HTTP ----
 
     static async Task<JsonDocument?> Get(string url)
@@ -178,8 +446,14 @@ static class Spotify
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 using var res = await Http.SendAsync(req);
                 if (res.StatusCode == HttpStatusCode.Unauthorized) { _access = null; continue; }
-                if (res.StatusCode == HttpStatusCode.NoContent || !res.IsSuccessStatusCode) return null;
-                return JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+                if (res.StatusCode == HttpStatusCode.NoContent) return null;
+                var text = await res.Content.ReadAsStringAsync();
+                if (!res.IsSuccessStatusCode)
+                {
+                    Log.Write($"Spotify GET {new Uri(url).AbsolutePath} failed ({(int)res.StatusCode}): {Short(text)}");
+                    return null;
+                }
+                return JsonDocument.Parse(text);
             }
             catch (Exception ex)
             {
@@ -190,8 +464,8 @@ static class Spotify
         return null;
     }
 
-    /// <summary>A command (PUT/POST/DELETE without a body). True when Spotify accepted it.</summary>
-    static async Task<bool> Send(HttpMethod method, string url)
+    /// <summary>A command (PUT/POST/DELETE, with a JSON body or none). True when Spotify accepted it.</summary>
+    static async Task<bool> Send(HttpMethod method, string url, string? json = null)
     {
         if (!IsConnected) return false;
         for (int attempt = 0; attempt < 2; attempt++)
@@ -200,7 +474,10 @@ static class Spotify
             if (token == null) return false;
             try
             {
-                using var req = new HttpRequestMessage(method, url) { Content = new ByteArrayContent([]) };
+                using var req = new HttpRequestMessage(method, url)
+                {
+                    Content = json != null ? new StringContent(json, Encoding.UTF8, "application/json") : new ByteArrayContent([]),
+                };
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 using var res = await Http.SendAsync(req);
                 if (res.StatusCode == HttpStatusCode.Unauthorized) { _access = null; continue; }
@@ -246,7 +523,7 @@ static class Spotify
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
             _access = Str(root, "access_token");
-            _expires = DateTimeOffset.UtcNow.AddSeconds(root.TryGetProperty("expires_in", out var e) && e.TryGetInt32(out var s) ? s : 3600);
+            _expires = DateTimeOffset.UtcNow.AddSeconds(root.TryGetProperty("expires_in", out var e) && e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out var s) ? s : 3600);
             if (Str(root, "refresh_token") is { } refresh) _refresh = refresh; // Spotify may rotate it
             if (Str(root, "scope") is { } scope) _granted = scope;
             File.WriteAllText(TokenFile, JsonSerializerSafe(_refresh, _granted));
@@ -277,13 +554,14 @@ static class Spotify
     static IEnumerable<(string url, int w)> Images(JsonElement item)
     {
         JsonElement images;
-        if (item.TryGetProperty("album", out var album) && album.TryGetProperty("images", out images)) { }
+        if (item.TryGetProperty("album", out var album) && album.ValueKind == JsonValueKind.Object && album.TryGetProperty("images", out images)) { }
         else if (!item.TryGetProperty("images", out images)) yield break;
         if (images.ValueKind != JsonValueKind.Array) yield break;
         foreach (var img in images.EnumerateArray())
         {
+            if (img.ValueKind != JsonValueKind.Object) continue;
             var url = Str(img, "url");
-            int w = img.TryGetProperty("width", out var wv) && wv.TryGetInt32(out var wi) ? wi : 0;
+            int w = img.TryGetProperty("width", out var wv) && wv.ValueKind == JsonValueKind.Number && wv.TryGetInt32(out var wi) ? wi : 0;
             if (url != null) yield return (url, w);
         }
     }
@@ -295,8 +573,10 @@ static class Spotify
         return imgs.Where(i => i.w >= 64).OrderBy(i => i.w).Select(i => i.url).FirstOrDefault() ?? imgs.Select(i => i.url).FirstOrDefault();
     }
 
+    static string Short(string s) => s.Length > 300 ? s[..300] : s;
+
     static string? Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

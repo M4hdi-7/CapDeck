@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 — 18 December 2026
+
+- **Play on (Spotify Connect):** in the Full art player, the speaker button opens a list of the devices Spotify can play on: this laptop, your phone, speakers, TVs. Tap one and the music moves there and keeps playing. Under "This laptop", the laptop's outputs (Headphones, Speakers…) are two buttons; picking one while the music is elsewhere brings it back to the laptop.
+  - **Playing on another device:** the player keeps showing the song, its cover and its time, and play, pause, skip, seek and the volume slider control that device. The speaker button turns green with the device's name. CapDeck asks Spotify every 3 seconds while the music is elsewhere, every 15 seconds while nothing plays here, and not at all while Spotify plays on the laptop.
+- **The Music panel:** the list button in the Full art player opens a panel over the cover with four tabs. The song's keys and volume stay on the right.
+  - **Up next**, as before.
+  - **Search:** type a song, album or playlist; results come in as you type. Tap a song to play it, **+** to add it to Up next, an album or playlist to open it. While the keyboard is up, the panel spreads across the screen with two columns of results.
+  - **Liked:** your Liked Songs, newest first, with a Shuffle button. Tap a song and the rest of the list plays after it.
+  - **Playlists:** your playlists as covers. Tap one for its songs, with Play and Shuffle; tap a song to play the playlist from there.
+  - Lists load 50 songs at a time as you scroll. The song that's playing shows in green.
+- Playlists need a new Spotify permission: connected before 1.6, choose **Connect Spotify** in the tray once more. Spotify doesn't let apps list the songs of playlists it makes for you (Discover Weekly, Daily Mix…) or of other people's; those open with Play and Shuffle only.
+
 ## 1.5.1 — 18 December 2026
 
 - **Covers come only from Spotify now.** With the Spotify connection, a Spotify song's album cover comes from Spotify itself and is saved once per song. Without it, CapDeck uses the picture the Spotify app gives Windows. CapDeck no longer looks covers up on Apple's iTunes, so nothing about your songs leaves the laptop except to Spotify. The old cover folder (`covers\`, which held iTunes covers) is removed once; Spotify's covers go in `spotify-covers\`.

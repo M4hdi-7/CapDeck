@@ -1005,3 +1005,96 @@ html.ddark .sacts .cap-orange{background:#0a84ff!important;color:#fff!important}
 .pv-drive-dark .pgd i:nth-child(7){background:#8a8a90}.pv-drive-dark .pgd i:nth-child(8){background:#2f9bff}.pv-drive-dark .pgd i:nth-child(9){background:#8a3ffc}
 .pv-drive-dark .pgd i:nth-child(10){background:#2e2b8f}.pv-drive-dark .pgd i:nth-child(11){background:#ff9500}.pv-drive-dark .pgd i:nth-child(12){background:#ff2d55}
 html.ddark .cl,html.ddark .dq{background:rgba(38,38,44,.8)}
+
+/* ---------- Full art: "Play on" and the Music panel (Up next, Search, Liked, Playlists), over the cover ---------- */
+.flib{position:absolute;z-index:4;top:calc(var(--dmt,0px) + 12px);bottom:calc(var(--dmb,0px) + 12px);left:calc(var(--fal,0px) + max(12px,var(--il,0px)));
+  width:calc(var(--faw,375px) * .88 - max(12px,var(--il,0px)));display:flex;flex-direction:column;padding-top:12px;overflow:hidden;border-radius:24px;
+  background:rgba(22,20,28,.9);color:#fff;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),0 16px 40px rgba(0,0,0,.45);
+  transform:translateX(-14px) scale(.97);opacity:0;pointer-events:none;
+  transition:transform .38s cubic-bezier(.3,.7,.2,1),opacity .2s,left .45s cubic-bezier(.3,.7,.2,1),width .45s cubic-bezier(.3,.7,.2,1)}
+.flib[hidden]{display:none}
+.flib.on{transform:none;opacity:1;pointer-events:auto}
+.flib.dk{left:calc(var(--fal1,0px) + 26px);width:calc(var(--faw1,375px) * .88 - 26px)}
+/* the keyboard is up: the whole width, two columns of results above the keys */
+.flib.kb{right:calc(var(--dmr,0px) + 12px);width:auto;background:rgba(22,20,28,.97);transition:opacity .2s}
+/* frosted: the cover shows through, blurred */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .flib{background:rgba(18,16,24,.42);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%)}
+  .flib.kb{background:rgba(18,16,24,.62)}
+}
+.xp.lbon .fdn{opacity:0;pointer-events:none}
+.flib.kb .ltabs{display:none}
+.flib.kb .lbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:6px}
+.flib.kb .qnote{grid-column:1/-1}
+.lhd{display:flex;align-items:center;justify-content:space-between;flex:none;padding:0 12px 8px 18px}
+.lhd h3{margin:0;font-size:19px;font-weight:700}
+.lx,.lbk{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);color:#fff}
+.lx .ic,.lbk .ic{width:17px;height:17px}
+.ltabs{display:flex;gap:2px;flex:none;margin:0 12px 8px;padding:3px;border-radius:17px;background:rgba(255,255,255,.08)}
+.ltabs button{flex:1;min-width:0;height:30px;border-radius:14px;font-size:13px;font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap}
+.ltabs button.on{background:#fff;color:#18161d}
+.lbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px}
+.flib .qi{gap:10px;padding:6px 14px;border-top:0;border-radius:10px}
+.flib .qi img,.flib .qi .qph{width:42px;height:42px;border-radius:7px}
+.flib .qi b{font-size:14px;font-weight:600}
+.flib .qi span{font-size:12px;color:rgba(255,255,255,.6)}
+.flib .qn{display:none}
+.flib .qi.lt,.ltile,.ldev[data-ld]{cursor:pointer}
+.flib .qi.lt:active,.flib .qi.hit,.ldev[data-ld]:active{background:rgba(255,255,255,.1)}
+.flib .qi.cur b{color:#1ed760}
+.flib .qi em .ic{width:16px;height:16px;transform:rotate(180deg);opacity:.5}
+.flib .qnote{padding:6px 16px}
+.lmore{text-align:center}
+.lretry{color:#1ed760;font-weight:700;text-decoration:underline}
+.ladd{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);color:#fff}
+.ladd .ic{width:17px;height:17px}
+.ladd:active{background:rgba(255,255,255,.32)}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 14px 8px}
+.lhead b{display:block;font-size:17px;font-weight:700}
+.lhead span{display:block;margin-top:1px;font-size:12px;color:rgba(255,255,255,.6)}
+.lplay{display:flex;align-items:center;gap:6px;flex:none;height:34px;padding:0 14px;border-radius:17px;background:#1ed760;color:#0b2a17;font-size:14px;font-weight:700;transition:transform .2s}
+.lplay .ic{width:16px;height:16px}
+.lplay.alt{background:rgba(255,255,255,.14);color:#fff}
+.lplay.pr{transform:scale(.94)}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding:2px 14px 8px}
+.ltile{min-width:0}
+.ltile img,.ltile .qph{display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:10px;background:rgba(255,255,255,.08);object-fit:cover}
+.ltile:active img{opacity:.7}
+.ltile b{display:block;margin-top:5px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltile span{display:block;font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldet{display:flex;align-items:center;gap:10px;padding:0 14px 8px 8px}
+.ldet img,.ldet .qph{width:52px;height:52px;flex:none;border-radius:9px;background:rgba(255,255,255,.08)}
+.ldet>div{flex:1;min-width:0}
+.ldet b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldet span{display:block;font-size:12px;color:rgba(255,255,255,.6)}
+.lacts{display:flex;gap:8px;padding:0 14px 8px 52px}
+.lsr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none;padding:0 12px 8px}
+.lsq{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:18px;background:rgba(255,255,255,.12)}
+.flib.kb .lsq{flex:1 1 auto}
+.lsq .ic{width:17px;height:17px;flex:none;color:rgba(255,255,255,.7)}
+.lsq input{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;outline:none;color:#fff;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.lsq input::placeholder{color:rgba(255,255,255,.45)}
+.lsq input::-webkit-search-cancel-button,.lsq input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.lchips{display:flex;gap:6px}
+.lchips button{height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600}
+.lchips button.on{background:#fff;color:#18161d}
+.ldone{display:none;height:36px;padding:0 6px;color:#1ed760;font-size:15px;font-weight:700}
+.flib.kb .ldone{display:block}
+.ldev{display:flex;align-items:center;gap:12px;margin:0 8px;padding:7px 8px;border-radius:14px}
+.ldev>div{flex:1;min-width:0}
+.ldev b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldev span{display:block;margin-top:1px;font-size:12px;color:rgba(255,255,255,.62)}
+.ldi{width:38px;height:38px;flex:none;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12)}
+.ldi .ic{width:21px;height:21px}
+.ldev>.ic{width:20px;height:20px;flex:none;color:#1ed760}
+.ldev.on{background:rgba(30,215,96,.14)}
+.ldev.on b{color:#1ed760}
+.ldev.on .ldi{background:#1ed760;color:#0b2a17}
+.louts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 8px 66px}
+.louts button{display:flex;align-items:center;gap:5px;max-width:100%;height:30px;padding:0 12px;border-radius:15px;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+.louts .ic{width:15px;height:15px;flex:none}
+.louts button.on{background:#fff;color:#18161d}
+/* the speaker pill: green with the device's name while Spotify plays somewhere else */
+.fout.on{background:rgba(255,255,255,.2)}
+.fout.rem{background:#1ed760;color:#0b2a17}
+@media (prefers-reduced-motion:reduce){.flib{transition:none}}

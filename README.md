@@ -35,7 +35,7 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
 |---|---|
 | **🎹 Keys for everything** | Open apps (or bring them to the front), websites, folders, keyboard shortcuts you record, media keys, lock, display off. A numpad page sends real numpad keys. Give any key your own picture, sized and placed the way you like. |
 | **🎵 Music player** | Whatever Windows is playing, with cover, seek and per-app volume. Tap the cover for the big player, where the album's colours glow behind everything. |
-| **🟢 Spotify, optional** | Up next with tap-to-play, shuffle, repeat and a Liked Songs heart, through your own free Spotify developer app. |
+| **🟢 Spotify, optional** | Up next with tap-to-play, shuffle, repeat and a Liked Songs heart; in the Full art player, Search, Liked Songs, Playlists and **Play on** (move the music to your phone, a speaker or a TV). Through your own free Spotify developer app. |
 | **📊 Live tiles** | CPU with a history line, RAM, battery, disk, network speed and a clock. They turn amber, then red, when something needs attention. |
 | **🎙️ Meetings** | Mute every microphone in Windows, raise your hand or leave a Teams call. The meeting page appears by itself when a call starts. |
 | **🔀 Pages that follow you** | Link a page to an app: bring VS Code to the front and your coding keys appear. |

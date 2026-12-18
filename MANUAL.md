@@ -40,6 +40,9 @@ CapDeck turns a spare phone into a control deck for a Windows PC: app keys, a mu
 - The **fader** sets that app's own volume (labelled "Spotify", "YouTube"…), not the whole laptop's. If the app has no volume of its own it falls back to the system volume and says "System".
 - **Tap the cover or title** to open the **big player**: a large cover with its colours glowing behind it, the full title and big keys. Close it with **✕**.
 - With the Spotify connection (§6) the big player also shows **Up next** (tap a song to play it), **shuffle** and **repeat** keys either side of the transport (repeat cycles off → all → this song, shown with a small 1), and a **heart** that adds the song to Liked Songs or removes it.
+- **Full art** player with the Spotify connection:
+  - The **speaker button** (bottom middle) opens **Play on**: this laptop, your phone, speakers and TVs (every device whose Spotify is open). Tap one and the music moves there. Under "This laptop", pick its output (Headphones, Speakers…). While Spotify plays on another device, the button turns green with that device's name, the player follows that device, and the volume slider sets its volume.
+  - The **list button** (bottom right) opens the **Music** panel over the cover, with four tabs: **Up next**, **Search** (songs, albums or playlists; tap a song to play it, **+** adds it to Up next), **Liked** (your Liked Songs, with Shuffle; a song plays with the rest of the list after it) and **Playlists** (tap one for its songs, Play and Shuffle). The panel opens on the tab you used last.
 - With the Spotify connection (§6), Spotify songs get their album cover from Spotify itself, saved once per song. Without it, the cover is the picture the Spotify app gives Windows. While a song plays as a **music video**, that picture is a frame of the video: the song keeps the album cover it already had, and the cover comes back when you switch to audio.
 
 ### Claude card
@@ -303,7 +306,9 @@ With your own free Spotify developer app, the big player shows Spotify's **Up ne
 2. Put its **Client ID** in `deck.json` as `"spotifyClientId": "..."`. No secret is needed.
 3. Tray → **Connect Spotify**, approve in the browser.
 
-CapDeck asks to read what's playing and the queue, control playback, and edit Liked Songs. Disconnect any time from the tray; the login is kept in `%APPDATA%\CapDeck\spotify.json`.
+In the Full art player it also adds **Play on** (move the music to your phone, a speaker or a TV) and the **Music** panel (Search, Liked Songs, Playlists); see §2.
+
+CapDeck asks to read what's playing and the queue, control playback, edit Liked Songs and read your playlists. Connected before 1.6? Choose **Connect Spotify** once more to see your playlists. Playlists Spotify makes for you (Discover Weekly, Daily Mix…) and other people's playlists play, but Spotify doesn't let apps list their songs. Disconnect any time from the tray; the login is kept in `%APPDATA%\CapDeck\spotify.json`.
 
 ---
 

@@ -12,7 +12,7 @@ namespace CapDeck;
 /// A deliberately small HTTP + WebSocket server on a raw socket: serves the phone page and talks to it over one WebSocket.
 /// Idle cost is one waiting accept and one waiting receive per connected phone.
 /// </summary>
-sealed class Server
+sealed partial class Server
 {
     readonly Settings _settings;
     readonly DeckStore _store;
@@ -209,6 +209,7 @@ sealed class Server
 
     public void OnMediaChanged(MediaInfo info, bool appChanged)
     {
+        if (info.Has && Media.Theme(info.Aumid) == "spotify") _spotifyAumid = info.Aumid;
         if (ClientCount == 0) return;
         // Players report their position every few seconds. The phone advances the bar itself, so skip
         // updates that only confirm where it already is (within 1.5 s). Saves the phone's radio, too.
@@ -236,6 +237,7 @@ sealed class Server
         _statsTimer = new Timer(_ => SendStats());
         _batteryTimer = new Timer(_ => CheckBattery(), null, 60_000, 60_000);
         _idleTrimTimer = new Timer(_ => { if (ClientCount == 0) Memory.Trim("no phone for a minute"); });
+        StartRemoteWatch();
         _ = AcceptLoop();
         Log.Write($"Listening on port {_settings.Port}");
     }
@@ -361,7 +363,8 @@ sealed class Server
                 if (r.Path.StartsWith("/art/", StringComparison.Ordinal))
                 {
                     // Cover art is addressed by its hash, so the phone can cache it forever. ?s=1: the small copy.
-                    var art = r.Query("s") == "1" ? await _media.SmallArtById(r.Path[5..]) : _media.ArtById(r.Path[5..]);
+                    var artId = r.Path[5..];
+                    var art = (r.Query("s") == "1" ? await _media.SmallArtById(artId) : _media.ArtById(artId)) ?? RemoteArtById(artId);
                     if (art != null)
                     {
                         body = art;
@@ -569,7 +572,8 @@ sealed class Server
 
     async Task OnMessage(Client c, byte[] bytes)
     {
-        string? type, id, cmd, text;
+        string? type, id, cmd, text, kind;
+        string[]? list;
         double num = double.NaN;
         bool flag = false;
         try
@@ -580,6 +584,10 @@ sealed class Server
             id = root.TryGetProperty("id", out var i) ? i.GetString() : null;
             cmd = root.TryGetProperty("cmd", out var cm) ? cm.GetString() : null;
             text = root.TryGetProperty("text", out var tx) && tx.ValueKind == JsonValueKind.String ? tx.GetString() : null;
+            kind = root.TryGetProperty("kind", out var kd) && kd.ValueKind == JsonValueKind.String ? kd.GetString() : null;
+            list = root.TryGetProperty("list", out var ls) && ls.ValueKind == JsonValueKind.Array
+                ? ls.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Take(100).ToArray()
+                : null;
             flag = root.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.True;
             if (root.TryGetProperty("v", out var v) && v.ValueKind == JsonValueKind.Number) num = v.GetDouble();
             else if (root.TryGetProperty("ms", out var ms) && ms.ValueKind == JsonValueKind.Number) num = ms.GetDouble();
@@ -588,6 +596,7 @@ sealed class Server
 
         if (type == "media" && cmd != null)
         {
+            if (_remote is { } remote) { await RemoteMedia(c, cmd, remote); return; }
             var error = await _media.Command(cmd);
             if (error != null) await c.Send(Toast(error));
             return;
@@ -606,6 +615,8 @@ sealed class Server
         }
         if (type == "queue")
         {
+            // The player opened: look where Spotify plays at the next tick, in case it moved to another device.
+            if (_remote == null) _remoteNextCheck = DateTime.MinValue;
             await c.Send(await QueueJson());
             return;
         }
@@ -624,6 +635,38 @@ sealed class Server
             // Spotify takes a moment to apply it; then send the fresh state (the skip also changes the song).
             await Task.Delay(cmd == "skip" ? 900 : 400);
             await c.Send(await QueueJson());
+            return;
+        }
+        if (type == "devs")
+        {
+            await c.Send(await DevicesJson());
+            return;
+        }
+        if (type == "xfer" && id != null)
+        {
+            await Transfer(c, id);
+            return;
+        }
+        if (type == "aout" && id != null)
+        {
+            await SetLaptopOutput(c, id);
+            return;
+        }
+        if (type == "lib" && cmd != null)
+        {
+            string lib;
+            try { lib = await LibJson(cmd, id, text, kind, double.IsNaN(num) ? 0 : (int)num); }
+            catch (Exception ex)
+            {
+                Log.Write($"Spotify list '{cmd}' failed: {ex}");
+                lib = Json(j => { j.WriteString("t", "lib"); j.WriteString("cmd", cmd); if (id != null) j.WriteString("id", id); j.WriteNumber("off", 0); j.WriteString("err", "fail"); });
+            }
+            await c.Send(lib);
+            return;
+        }
+        if (type == "play" && cmd != null)
+        {
+            await Play(c, cmd, id, text, flag, list);
             return;
         }
         if (type == "output")
@@ -651,11 +694,13 @@ sealed class Server
         }
         if (type == "seek" && !double.IsNaN(num))
         {
+            if (_remote != null) { await Spotify.Seek((long)num); await Task.Delay(400); await RemoteCheck(); return; }
             await _media.Seek((long)num);
             return;
         }
         if (type == "vol" && !double.IsNaN(num))
         {
+            if (_remote != null) { await RemoteVolume(num); return; }
             var info = _media.Info;
             await Task.Run(() => Audio.Set(info.Has ? Media.ProcessFor(info.Aumid) : null, info.App, (float)num));
             // Echo to other phones; the one dragging already shows the value.
@@ -855,6 +900,7 @@ sealed class Server
 
     string MediaJson()
     {
+        if (_remote is { } remote) return RemoteMediaJson(remote);
         var m = _media.Info;
         return Json(j =>
         {
@@ -881,7 +927,7 @@ sealed class Server
     async Task<string> QueueJson()
     {
         var m = _media.Info;
-        bool spotify = m.Has && Media.Theme(m.Aumid) == "spotify";
+        bool spotify = (m.Has && Media.Theme(m.Aumid) == "spotify") || _remote != null;
         var itemsTask = spotify && Spotify.IsConnected ? Spotify.Queue() : Task.FromResult<List<Spotify.QueueItem>?>(null);
         var playerTask = spotify && Spotify.IsConnected ? Spotify.Player() : Task.FromResult<Spotify.PlayerState?>(null);
         var items = await itemsTask;
@@ -933,6 +979,7 @@ sealed class Server
     /// <summary>Reads volume through Core Audio; call off the receive loop.</summary>
     string VolumeJson()
     {
+        if (_remote is { } remote) return RemoteVolumeJson(remote);
         var m = _media.Info;
         var (level, target) = Audio.Get(m.Has ? Media.ProcessFor(m.Aumid) : null, m.App);
         return Json(j =>

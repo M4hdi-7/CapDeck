@@ -30,17 +30,17 @@ sealed partial class Server
     readonly object _callLock = new();
     readonly SemaphoreSlim _actionGate = new(1, 1);
 
-    // Game mode: "auto" follows the game detector, "on" is forced from the phone.
+    // Game mode (saved in settings.json): "auto" follows the game detector, "on" is forced, "off" never switches on.
     Timer? _gameTimer, _idleTrimTimer, _usageTimer, _statsTimer, _batteryTimer;
     readonly Stats _stats = new();
     readonly object _statsLock = new();
     int _statsPeriod = Timeout.Infinite;
     volatile bool _gameActive;
-    volatile string _gameMode = "auto";
 
     void CheckGame()
     {
-        bool active = _gameMode == "on" || (_gameMode == "auto" && ClientCount > 0 && Game.InFront(_store.Current.GameProcesses));
+        var mode = _settings.GameMode;
+        bool active = mode == "on" || (mode == "auto" && ClientCount > 0 && Game.InFront(_store.Current.GameProcesses));
         if (active == _gameActive) return;
         _gameActive = active;
         _media.GameMode = active;
@@ -48,6 +48,26 @@ sealed partial class Server
         if (active) Memory.Trim("game mode");
         Broadcast(GameJson());
         UpdateStatsTimer();
+    }
+
+    public string GameMode => _settings.GameMode;
+
+    /// <summary>Game mode from the phone key or the tray: auto, on or off. Saved, so it lasts after a restart.</summary>
+    public void SetGameMode(string mode)
+    {
+        if (!Settings.IsGameMode(mode)) return;
+        _settings.SetGameMode(mode);
+        Log.Write("Game mode setting: " + mode);
+        UpdateGameTimer();
+        CheckGame();
+        Broadcast(GameJson());
+    }
+
+    /// <summary>The detector only runs in automatic mode, while a phone is connected.</summary>
+    void UpdateGameTimer()
+    {
+        bool run = ClientCount > 0 && _settings.GameMode == "auto";
+        _gameTimer?.Change(run ? 1000 : Timeout.Infinite, run ? 5000 : Timeout.Infinite);
     }
 
     /// <summary>Live tiles: sample every 2 s (5 s in game mode), and only while a phone shows a page with a tile.</summary>
@@ -192,7 +212,7 @@ sealed partial class Server
     {
         j.WriteString("t", "game");
         j.WriteBoolean("active", _gameActive);
-        j.WriteString("mode", _gameMode);
+        j.WriteString("mode", _settings.GameMode);
     });
 
     /// <summary>Changes whenever the phone page's files change, so an open phone reloads itself after an update.</summary>
@@ -290,6 +310,7 @@ sealed partial class Server
         _runningTimer = new Timer(_ => CheckRunning(force: false));
         _callTimer = new Timer(_ => CheckCall(force: false));
         _gameTimer = new Timer(_ => CheckGame());
+        CheckGame(); // a saved "on" applies straight away (the detector timer only runs in automatic mode)
         _usageTimer = new Timer(_ => _ = _claude.RefreshUsage());
         _statsTimer = new Timer(_ => SendStats());
         _batteryTimer = new Timer(_ => CheckBattery(), null, 60_000, 60_000);
@@ -788,10 +809,10 @@ sealed partial class Server
             }
             if (button.Action.Type == "game")
             {
-                _gameMode = _gameMode == "on" ? "auto" : "on";
-                CheckGame();
-                Broadcast(GameJson());
-                await c.Send(Toast(_gameMode == "on" ? "Game mode on" : "Game mode: automatic"));
+                // Auto -> On -> Off -> Auto.
+                var next = _settings.GameMode switch { "auto" => "on", "on" => "off", _ => "auto" };
+                SetGameMode(next);
+                await c.Send(Toast(next switch { "on" => "Game mode on", "off" => "Game mode off", _ => "Game mode: automatic" }));
                 return;
             }
 
@@ -814,7 +835,7 @@ sealed partial class Server
         // Only look at running apps and the mic while a phone is watching.
         _runningTimer?.Change(n > 0 ? 15000 : Timeout.Infinite, n > 0 ? 15000 : Timeout.Infinite);
         _callTimer?.Change(n > 0 ? 5000 : Timeout.Infinite, n > 0 ? 5000 : Timeout.Infinite);
-        _gameTimer?.Change(n > 0 ? 1000 : Timeout.Infinite, n > 0 ? 5000 : Timeout.Infinite);
+        UpdateGameTimer();
         _idleTrimTimer?.Change(n == 0 ? 60000 : Timeout.Infinite, Timeout.Infinite);
         // Claude plan usage: right after a phone connects, then every 5 minutes while one is connected.
         _usageTimer?.Change(n > 0 ? 2000 : Timeout.Infinite, n > 0 ? 300000 : Timeout.Infinite);

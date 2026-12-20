@@ -99,6 +99,18 @@ sealed class Settings
         Save();
     }
 
+    /// <summary>Game mode: "auto" (follows the game detector), "on" (always) or "off" (never). Set from the phone key or the tray.</summary>
+    public string GameMode { get; private set; } = "auto";
+
+    public static bool IsGameMode(string? mode) => mode is "auto" or "on" or "off";
+
+    public void SetGameMode(string mode)
+    {
+        if (!IsGameMode(mode) || mode == GameMode) return;
+        GameMode = mode;
+        Save();
+    }
+
     public static Settings Load()
     {
         var s = new Settings();
@@ -112,6 +124,7 @@ sealed class Settings
                 if (r.TryGetProperty("port", out var p) && p.TryGetInt32(out var port) && port is > 0 and < 65536) s.Port = port;
                 if (r.TryGetProperty("claudePanel", out var cp) && cp.ValueKind is JsonValueKind.True or JsonValueKind.False) s._claudePanel = cp.GetBoolean();
                 if (r.TryGetProperty("codexPanel", out var xp) && xp.ValueKind is JsonValueKind.True or JsonValueKind.False) s._codexPanel = xp.GetBoolean();
+                if (r.TryGetProperty("gameMode", out var gm) && gm.ValueKind == JsonValueKind.String && IsGameMode(gm.GetString())) s.GameMode = gm.GetString()!;
             }
         }
         catch (Exception ex) { Log.Write("settings.json unreadable, recreating: " + ex.Message); }
@@ -126,7 +139,8 @@ sealed class Settings
 
     void Save() => File.WriteAllText(Paths.Settings, $"{{\n  \"key\": \"{Key}\",\n  \"port\": {Port}" +
         (_claudePanel is bool cp ? $",\n  \"claudePanel\": {(cp ? "true" : "false")}" : "") +
-        (_codexPanel is bool xp ? $",\n  \"codexPanel\": {(xp ? "true" : "false")}" : "") + "\n}\n");
+        (_codexPanel is bool xp ? $",\n  \"codexPanel\": {(xp ? "true" : "false")}" : "") +
+        (GameMode != "auto" ? $",\n  \"gameMode\": \"{GameMode}\"" : "") + "\n}\n");
 
     public bool KeyMatches(string? candidate)
     {

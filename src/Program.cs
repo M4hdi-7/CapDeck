@@ -96,6 +96,11 @@ static class Program
                     else tray.Balloon("Spotify Client ID needed",
                         $"Create an app at developer.spotify.com with redirect URI {Spotify.RedirectUri}, then put its Client ID in deck.json as \"spotifyClientId\".");
                 }),
+            Tray.MenuItem.Separator,
+            new("Game mode: Automatic", () => server.SetGameMode("auto"), Checked: server.GameMode == "auto"),
+            new("Game mode: Always on", () => server.SetGameMode("on"), Checked: server.GameMode == "on"),
+            new("Game mode: Off", () => server.SetGameMode("off"), Checked: server.GameMode == "off"),
+            Tray.MenuItem.Separator,
             new("Edit buttons (deck.json)", () => Shell(Paths.Deck)),
             new("Open data folder", () => Shell(Paths.Data)),
             new("Start with Windows", () => Autostart.Set(!Autostart.IsEnabled), Checked: Autostart.IsEnabled),

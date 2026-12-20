@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1 — 20 December 2026
+
+- **Covers no longer vanish while a maximized app is in front.** On a monitor without a taskbar (a second screen, or an auto-hiding taskbar), a maximized window fills the whole screen, and CapDeck took it for a borderless game: game mode switched on and the phone lost the cover until the player's own window was opened. Maximized apps and windows with a title bar no longer count as games.
+- **Game mode can be turned off.** The Game mode key now steps through **Game: auto**, **Game: on** and **Game: off**; Off never switches it on, so covers and the open-apps check always run. The tray menu has the same three choices, and the choice is kept when CapDeck restarts.
+
 ## 1.7.0 — 18 December 2026
 
 - **A moving background in the Full art player**, as Apple Music does it: copies of the cover turn and drift slowly behind the controls, blurred into a soft wash of its colours with the colour turned up. It settles to a stop while the music is paused, and a new song's colours fade in over about a second. Drawn small, 15 times a second, so it's light on an old iPhone.

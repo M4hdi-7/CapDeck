@@ -2106,6 +2106,8 @@
     return { tint: tint, inner: inner };
   }
 
+  function gameLabel() { return GM.mode === 'on' ? 'Game: on' : GM.mode === 'off' ? 'Game: off' : 'Game: auto'; }
+
   function driveKey(b, off) {
     var label = b.label, dot = '', badge = '';
     if (b.kind === 'stat') {
@@ -2114,7 +2116,7 @@
     var f = keyFace(b), tint = f.tint, inner = f.inner;
     if (DK.edit) badge = pinnedAs(b) ? '<i class="dbx in" aria-label="In the dock">✓</i>' : '<i class="dbx add" aria-label="Pin to the dock">+</i>';
     if (b.kind === 'mic' && C.known) label = C.muted ? 'Muted' : 'Mic on';
-    if (b.kind === 'game') label = GM.mode === 'on' ? 'Game: on' : 'Game: auto';
+    if (b.kind === 'game') label = gameLabel();
     if (b.kind === 'theme') label = THEME_NAMES[S.theme];
     if (b.app && S.running[b.id]) dot = '<i class="run" aria-label="running"></i>';
     var dis = b.kind === 'teams' && C.known && !C.inCall;
@@ -2158,7 +2160,7 @@
       }
       if (b.kind === 'theme') label = THEME_NAMES[S.theme];
       if (b.kind === 'game') {
-        label = GM.mode === 'on' ? 'Game: on' : 'Game: auto';
+        label = gameLabel();
         led = '<i class="kled' + (GM.active ? ' a' : '') + '"></i>';
         if (GM.active) cls += ' on amber';
       }

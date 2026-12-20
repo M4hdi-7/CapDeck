@@ -89,9 +89,9 @@ Windows doesn't allow typing into programs running as administrator, and most ga
 
 ### Game mode
 
-Switches on by itself when a game is in front: a fullscreen game, a borderless window covering the screen, or a game listed in `deck.json` under `gameProcesses`. It pauses cover art and the open-apps check and gives memory back to Windows; everything else keeps working. The status strip shows **Game mode**.
+Switches on by itself when a game is in front: a fullscreen game, a borderless window covering the screen, or a game listed in `deck.json` under `gameProcesses`. A maximized app isn't a game, even on a monitor without a taskbar. It pauses cover art and the open-apps check and gives memory back to Windows; everything else keeps working. The status strip shows **Game mode**.
 
-The **Game mode** key (Tools) forces it on, and pressing it again returns to automatic.
+The **Game mode** key (Tools) steps through **Game: auto** (switches by itself), **Game: on** (always on) and **Game: off** (never on: covers and the open-apps check always run). The tray menu has the same three choices. The choice is kept when CapDeck restarts.
 
 ### Pages that switch by themselves
 
@@ -152,6 +152,7 @@ CapDeck has no window. Its orange icon sits in the system tray; **right-click** 
 | Connect / Disconnect Spotify | Optional, for the queue (see §6) |
 | Edit buttons (deck.json) | Opens your button file |
 | Open data folder | `%APPDATA%\CapDeck` |
+| Game mode: Automatic / Always on / Off | Checkmark = the current choice; the same as the Game mode key (see §1) |
 | Connect / Disconnect Claude Code | Adds or removes CapDeck's hooks in Claude Code's settings (see §5) |
 | Show Claude panel on phone | Checkmark = the phone shows the Claude card. Untick it if you don't use Claude Code: the music player gets the room. By default it's on only if Claude Code is installed on this PC |
 | Show Codex panel on phone | The same for the Codex card. By default it's on only if Codex is installed on this PC (a `.codex` folder in your user folder) |
@@ -251,7 +252,7 @@ A page can show itself: `"duringCall": true` during a Teams call, `"followApps":
 | `mic` | none | Mute/unmute all microphones |
 | `teams` | `cmd` | `hand`, `leave`, `mute`, `camera` (Teams shortcuts, during a call) |
 | `type` | none | Keyboard sheet |
-| `game` | none | Game mode: on / automatic |
+| `game` | none | Game mode: automatic / on / off |
 | `theme` | none | Opens the theme picker on this phone |
 | `stat` | `stat` | Live tile: `cpu`, `ram`, `battery`, `disk`, `net`, `clock` |
 | `audioOutput` | optional `devices` | Switch speakers/headphones (not in the default layout) |
@@ -332,6 +333,7 @@ Your keys, settings and Claude hooks aren't touched. The phone reloads itself wh
 | Android phone can't open the link, or stopped connecting | The laptop probably got a new IP address from the router. Scan the QR code again (the old home-screen icon can be removed). A fixed address for the laptop in the router stops this. |
 | Keys don't respond, page is dim | The laptop is unreachable; it reconnects by itself within 10 s once it's back. |
 | Wrong or missing cover | With Spotify connected, covers come from Spotify and are saved per song; otherwise it's the player's own picture (a video frame while a music video plays). |
+| No cover at all, until the player's window is opened | Game mode is on: `capdeck.log` shows **Game mode on**. If no game is running, a full-screen window was taken for one; set it to **Game: off** (Game mode key or tray). |
 | Raise hand / Leave do nothing | They only work during a Teams call, and are sent to the front-most Teams window. Make sure the call window isn't minimised. |
 | Claude card shows usage but never **Working** | Claude Code isn't reporting to CapDeck yet: tray icon → **Connect Claude Code**, then start a new Claude Code session. |
 | Claude card says **Not linked** | It fills in at the next Claude Code action or within seconds of the phone connecting. If it stays, use tray → **Connect Claude Code**. |

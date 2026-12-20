@@ -8,6 +8,7 @@ namespace CapDeck;
 /// <summary>
 /// Spots a game in front: Windows' own "full-screen Direct3D" signal, a process on your game list,
 /// or any other window covering its whole monitor (borderless fullscreen). Checked every 5 s while a phone is connected.
+/// A maximized app isn't a game, even when it covers the whole monitor (a monitor without a taskbar, or an auto-hiding taskbar).
 /// </summary>
 static class Game
 {
@@ -15,7 +16,7 @@ static class Game
     static readonly HashSet<string> NotGames = new(StringComparer.OrdinalIgnoreCase)
     {
         "explorer", "brave", "chrome", "msedge", "firefox", "Code", "ms-teams", "Teams", "Spotify", "vlc",
-        "ApplicationFrameHost", "SearchHost", "StartMenuExperienceHost", "ShellExperienceHost", "LockApp", "CapDeck",
+        "ApplicationFrameHost", "SearchHost", "StartMenuExperienceHost", "ShellExperienceHost", "LockApp", "TextInputHost", "CapDeck",
     };
 
     static uint _lastPid;
@@ -57,6 +58,9 @@ static class Game
         var cls = new StringBuilder(64);
         GetClassName(h, cls, cls.Capacity);
         if (cls.ToString() is "Progman" or "WorkerW") return false; // the desktop
+        // A maximized window reaches past every edge of a monitor with no taskbar on it, but it's an ordinary app.
+        // Borderless fullscreen games are neither maximized nor have a title bar.
+        if (IsZoomed(h) || (GetWindowLong(h, -16 /* GWL_STYLE */) & WS_CAPTION) == WS_CAPTION) return false;
         if (!GetWindowRect(h, out var r)) return false;
         var mon = MonitorFromWindow(h, 2 /* nearest */);
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
@@ -65,12 +69,16 @@ static class Game
         return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
     }
 
+    const int WS_CAPTION = 0x00C00000;
+
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] struct MONITORINFO { public int cbSize; public RECT rcMonitor, rcWork; public uint dwFlags; }
     [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
     [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFO info);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int index);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder name, int max);
 }
 

@@ -67,7 +67,7 @@ A small tray app on your PC serves a web page to your phone over Wi-Fi. There's 
   </tr>
   <tr>
     <td width="50%"><img src="docs/rest-v2.png" alt="Rest screen with a keycap clock"><br><sub><b>Rest screen.</b> The time on four keycaps, with the song and Claude's state underneath.</sub></td>
-    <td width="50%"><img src="docs/customize-v2.png" alt="Customize page in the browser, giving a key its own picture"><br><sub><b>Customize.</b> Pick apps from everything installed, record shortcuts, drag keys around, give a key your own picture. The phone updates as you edit.</sub></td>
+    <td width="50%"><img src="docs/customize-v2.png" alt="Customize page in the browser, giving a key its own picture"><br><sub><b>Customize.</b> Pick apps from everything installed, record shortcuts, drag keys around and between pages, give a key your own picture. The phone updates as you edit.</sub></td>
   </tr>
 </table>
 

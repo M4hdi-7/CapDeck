@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.2 — 24 December 2026
+
+- **Move keys between pages in Customize.** Drag a key and hold it over another page's tab, or at the left or right side of the deck, for half a second: that page opens and you drop the key where you want it. A key already in that slot swaps places, also across pages.
+- **Quick drop on a tab:** the key goes to that page's first free slot. A page without one shows **Full** and the key stays where it was.
+- **Esc**, or letting go outside the deck, puts the key back. Nothing reaches the phone until you drop it, and one **Undo** takes back the whole move.
+
 ## 1.7.1 — 20 December 2026
 
 - **Covers no longer vanish while a maximized app is in front.** On a monitor without a taskbar (a second screen, or an auto-hiding taskbar), a maximized window fills the whole screen, and CapDeck took it for a borderless game: game mode switched on and the phone lost the cover until the player's own window was opened. Maximized apps and windows with a title bar no longer count as games.

@@ -16,6 +16,10 @@ header b{font-size:15px;margin-right:12px;white-space:nowrap}
 .ptab{height:34px;padding:0 14px;border-radius:8px;font-weight:600;color:#4b5058;white-space:nowrap}
 .ptab[aria-pressed=true]{background:#1d1f23;color:#fff}
 .ptab.add{color:#c05a00}
+.ptab.over{box-shadow:inset 0 0 0 2px #ff8a1f}
+.ptab.full{position:relative}
+.ptab.full::after{content:'Full';position:absolute;inset:0;display:grid;place-items:center;border-radius:8px;background:#ffe3c7;color:#9a4a00;box-shadow:inset 0 0 0 2px #ff8a1f}
+.dragging .ptab.off,.dragging .ptab.add{opacity:.35}
 #status{margin-left:auto;font-size:13px;font-weight:600;color:#2d7a45;white-space:nowrap}
 #status.err{color:#c62828}
 .gbtn{height:34px;padding:0 13px;border-radius:8px;border:1px solid #d6d9de;font-weight:600;font-size:13px;background:#fff;white-space:nowrap}
@@ -24,7 +28,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 .canvas{padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 .pagebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pagebar input{height:34px;width:200px;border:1px solid #d6d9de;border-radius:8px;padding:0 10px;background:#fff}
-.case{background:linear-gradient(180deg,#222326,#161719);border-radius:16px;padding:18px;max-width:720px}
+.case{position:relative;background:linear-gradient(180deg,#222326,#161719);border-radius:16px;padding:18px;max-width:720px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,100px);gap:12px}
 .np{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(5,56px);gap:9px}
 .k{--f1:#bcbfc2;--f2:#a9acb0;--side:#6c6f73;--hl:rgba(255,255,255,.55);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:11px;color:#1f2124;font-weight:700;font-size:12.5px;background:linear-gradient(var(--f1),var(--f2));box-shadow:inset 0 1px 0 var(--hl),0 4px 0 var(--side),0 6px 9px rgba(0,0,0,.35);cursor:pointer;user-select:none;min-width:0}
@@ -40,6 +44,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
 .k.drop,.slot.drop{outline:3px dashed #8fb3ff;outline-offset:3px}
 .slot{border-radius:11px;background:rgba(255,255,255,.03);box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.05);display:grid;place-items:center;color:#5d6066;font-weight:600;font-size:12.5px;cursor:pointer}
 .slot.sel{color:#ffb36b}
+.grid .k{touch-action:none}
+.k.lifted{opacity:.25}
+.ghost{position:fixed;left:0;top:0;z-index:10;pointer-events:none;cursor:grabbing}
+.ghost .k{height:100%;transition:transform .12s;transform:scale(1.06);opacity:.95;box-shadow:inset 0 1px 0 var(--hl),0 4px 0 var(--side),0 16px 28px rgba(0,0,0,.45)}
+.ghost.small .k{transform:scale(.45)}
+.dragging,.dragging *{cursor:grabbing!important}
+.edge{position:absolute;top:18px;bottom:18px;width:18px;display:none;place-items:center;color:#8d9198;font-size:20px;font-weight:700;pointer-events:none}
+.edge.l{left:0}.edge.r{right:0}
+.dragging .edge.on{display:grid}
+.edge.over{color:#ff8a1f}
 .hint{font-size:12.5px;color:#6b7078;max-width:720px}
 aside{border-left:1px solid #e3e5e8;background:#fff;padding:18px;overflow:auto}
 aside h3{margin:0 0 14px;font-size:16px}
@@ -210,6 +224,7 @@ aside h3{margin:0 0 14px;font-size:16px}
 
   var deck = null, history = [], apps = null, ST = { page: 0, sel: 0, q: '', recording: false, adding: false };
   var saveTimer = 0;
+  var D = null; // the key being dragged
 
   function page() { return deck.pages[ST.page]; }
   function slots(p) { var b = (p.buttons || []).slice(); while (b.length < 12) b.push(null); return b.slice(0, 12); }
@@ -298,7 +313,7 @@ aside h3{margin:0 0 14px;font-size:16px}
   function render() {
     // tabs
     $('tabs').innerHTML = deck.pages.map(function (p, i) {
-      return '<button class="ptab" data-p="' + i + '" aria-pressed="' + (i === ST.page) + '">' + esc(p.name) + '</button>';
+      return '<button class="ptab' + (p.type === 'numpad' ? ' off' : '') + '" data-p="' + i + '" aria-pressed="' + (i === ST.page) + '">' + esc(p.name) + '</button>';
     }).join('') + (ST.adding
       ? '<span class="addform"><input id="newname" placeholder="Page name" value=""><button class="gbtn" data-newpage="keys">Keys</button><button class="gbtn" data-newpage="numpad">Numpad</button><button class="gbtn" data-cancel="1">Cancel</button></span>'
       : (deck.pages.length < 6 ? '<button class="ptab add" data-add="1">+ Page</button>' : ''));
@@ -323,13 +338,19 @@ aside h3{margin:0 0 14px;font-size:16px}
       return;
     }
 
+    var sel = D ? -1 : ST.sel;
     $('case').innerHTML = '<div class="grid">' + slots(p).map(function (b, i) {
       var row = Math.floor(i / 4);
-      if (!b) return '<div class="slot' + (ST.sel === i ? ' sel' : '') + '" data-i="' + i + '" draggable="false">' + (ST.sel === i ? '+ Add here' : '') + '</div>';
+      if (!b) return '<div class="slot' + (sel === i ? ' sel' : '') + '" data-i="' + i + '">' + (sel === i ? '+ Add here' : '') + '</div>';
       var colour = b.cap === 'orange' || b.cap === 'red' ? b.cap : (row === 1 ? 'r2' : row === 2 ? 'r3' : '');
-      return '<div class="k ' + colour + (ST.sel === i ? ' sel' : '') + '" data-i="' + i + '" draggable="true">' + face(b) + '<span class="lbl">' + esc(b.label) + '</span></div>';
-    }).join('') + '</div>';
-    $('hint').textContent = 'Click a key to change it, or an empty slot to add one. Drag keys to swap them. Changes reach the phone straight away.';
+      return '<div class="k ' + colour + (sel === i ? ' sel' : '') + '" data-i="' + i + '">' + face(b) + '<span class="lbl">' + esc(b.label) + '</span></div>';
+    }).join('') + '</div><span class="edge l' + (nearPage(-1) < 0 ? '' : ' on') + '">‹</span><span class="edge r' + (nearPage(1) < 0 ? '' : ' on') + '">›</span>';
+    if (D) {
+      $('hint').textContent = 'Hold over a page\'s tab, or at the side of the deck, to open that page. Esc puts the key back.';
+      paintDrag();
+      return;
+    }
+    $('hint').textContent = 'Click a key to change it, or an empty slot to add one. Drag a key to move it, also onto another page\'s tab. Changes reach the phone straight away.';
     renderSide();
   }
 
@@ -689,21 +710,123 @@ aside h3{margin:0 0 14px;font-size:16px}
     setKey(function (b) { b[ST.sel].action.keys = combo; if (b[ST.sel].label === 'Shortcut') b[ST.sel].label = combo; }, true);
   });
 
-  // Drag a key onto another slot to swap them.
-  var dragFrom = null;
-  document.addEventListener('dragstart', function (e) { var t = e.target.closest('[data-i]'); if (!t) return; dragFrom = +t.dataset.i; try { e.dataTransfer.setData('text/plain', String(dragFrom)); } catch (x) { } });
-  document.addEventListener('dragover', function (e) { var t = e.target.closest('.grid [data-i]'); if (!t || dragFrom === null) return; e.preventDefault(); document.querySelectorAll('.drop').forEach(function (d) { d.classList.remove('drop'); }); t.classList.add('drop'); });
-  document.addEventListener('drop', function (e) {
-    var t = e.target.closest('.grid [data-i]');
-    if (!t || dragFrom === null) return;
-    e.preventDefault();
-    var from = dragFrom, to = +t.dataset.i;
-    dragFrom = null;
-    if (from === to) { render(); return; }
-    ST.sel = to;
-    setKey(function (b) { var x = b[from]; b[from] = b[to]; b[to] = x; }, true);
+  // ---------- moving keys ----------
+  // Drag a key onto a slot to move it there (a key already in it swaps places). Holding it over a page's tab, or at the
+  // side of the deck, opens that page; dropping it on a tab puts it in that page's first free slot. The deck only
+  // changes on the drop, so one Undo takes the whole move back.
+  var press = null, swallowClick = false;
+  var HOLD = 500, HOLD_AGAIN = 900;
+
+  // The next page in that direction that has keys (a numpad can't take any), or -1.
+  function nearPage(dir) {
+    for (var i = ST.page + dir; i >= 0 && i < deck.pages.length; i += dir) if (deck.pages[i].type !== 'numpad') return i;
+    return -1;
+  }
+  function freeSlot(i) { return slots(deck.pages[i]).indexOf(null); }
+
+  // What's under the pointer: a slot, a tab or a side of the deck.
+  function dragTarget() {
+    var x = D.x, y = D.y, el = document.elementFromPoint(x, y), tab = el && el.closest('.ptab[data-p]');
+    if (tab) { var n = +tab.dataset.p; return deck.pages[n].type === 'numpad' ? null : { tab: n }; }
+    var g = document.querySelector('.grid').getBoundingClientRect(), c = $('case').getBoundingClientRect();
+    if (x >= g.left && x < g.right && y >= g.top && y < g.bottom) return { slot: Math.floor((y - g.top) / g.height * 3) * 4 + Math.floor((x - g.left) / g.width * 4) };
+    if (y >= c.top && y < c.bottom) {
+      var dir = x < g.left && x > c.left - 40 ? -1 : x >= g.right && x < c.right + 40 ? 1 : 0;
+      if (dir && nearPage(dir) >= 0) return { edge: dir };
+    }
+    return null;
+  }
+
+  function paintDrag() {
+    var t = dragTarget() || {};
+    document.querySelectorAll('.drop,.over,.full,.lifted').forEach(function (d) { d.classList.remove('drop', 'over', 'full', 'lifted'); });
+    if (ST.page === D.page) document.querySelector('.grid [data-i="' + D.i + '"]').classList.add('lifted');
+    if (t.slot !== undefined) document.querySelector('.grid [data-i="' + t.slot + '"]').classList.add('drop');
+    if (t.tab !== undefined) document.querySelector('.ptab[data-p="' + t.tab + '"]').classList.add(t.tab !== D.page && freeSlot(t.tab) < 0 ? 'full' : 'over');
+    if (t.edge) document.querySelector(t.edge < 0 ? '.edge.l' : '.edge.r').classList.add('over');
+
+    var hold = t.edge ? 'edge' + t.edge : t.tab !== undefined && t.tab !== ST.page ? 'tab' + t.tab : '';
+    if (hold === D.hold) return;
+    clearTimeout(D.timer);
+    D.hold = hold;
+    if (hold) D.timer = setTimeout(function () { openPage(t.edge ? nearPage(t.edge) : t.tab); }, D.flipped === hold ? HOLD_AGAIN : HOLD);
+    D.flipped = '';
+  }
+  function openPage(i) {
+    if (!D || i < 0) return;
+    D.flipped = D.hold; D.hold = '';
+    ST.page = i;
+    render();
+  }
+
+  function startDrag() {
+    var el = document.querySelector('.grid [data-i="' + press.i + '"]'), b = el.getBoundingClientRect(), g = document.createElement('div');
+    g.className = 'ghost';
+    g.style.width = b.width + 'px'; g.style.height = b.height + 'px';
+    g.appendChild(el.cloneNode(true));
+    g.firstChild.classList.remove('sel');
+    g.firstChild.removeAttribute('data-i');
+    document.body.appendChild(g);
+    D = { page: ST.page, i: press.i, id: press.id, x: press.x, y: press.y, dx: press.x - b.left, dy: press.y - b.top, ghost: g, hold: '', flipped: '', timer: 0 };
+    // The pressed key is redrawn when the page changes; the root element keeps the pointer.
+    try { document.documentElement.setPointerCapture(press.id); } catch (x) { }
+    document.documentElement.classList.add('dragging');
+    swallowClick = true;
+    render();
+  }
+  function stopDrag() {
+    var d = D;
+    clearTimeout(d.timer);
+    d.ghost.remove();
+    document.documentElement.classList.remove('dragging');
+    D = null;
+    return d;
+  }
+  function cancelDrag() { press = null; if (!D) return; ST.page = stopDrag().page; render(); }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (D) return;
+    swallowClick = false;
+    var t = e.button === 0 && e.isPrimary && e.target.closest('.grid .k[data-i]');
+    press = t ? { i: +t.dataset.i, page: ST.page, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
   });
-  document.addEventListener('dragend', function () { dragFrom = null; document.querySelectorAll('.drop').forEach(function (d) { d.classList.remove('drop'); }); });
+  document.addEventListener('pointermove', function (e) {
+    if (!D) {
+      if (!press || e.pointerId !== press.id || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+      if (press.page !== ST.page || !slots(page())[press.i]) { press = null; return; }
+      startDrag();
+    }
+    if (e.pointerId !== D.id) return;
+    D.x = e.clientX; D.y = e.clientY;
+    // Over the tabs it shrinks and hangs below the pointer, so the tabs stay readable.
+    var small = D.y < 56;
+    D.ghost.classList.toggle('small', small);
+    D.ghost.firstChild.style.transformOrigin = small ? D.dx + 'px 0' : '';
+    D.ghost.style.transform = 'translate(' + (D.x - D.dx) + 'px,' + (small ? D.y + 20 : D.y - D.dy) + 'px)';
+    paintDrag();
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (press && e.pointerId === press.id) press = null;
+    if (swallowClick) setTimeout(function () { swallowClick = false; });
+    if (!D || e.pointerId !== D.id) return;
+    D.x = e.clientX; D.y = e.clientY;
+    var t = dragTarget() || {}, onTab = t.tab !== undefined;
+    var to = onTab ? t.tab : ST.page, slot = onTab ? (to === D.page ? -1 : freeSlot(to)) : t.slot === undefined ? -1 : t.slot;
+    if (slot < 0 || (to === D.page && slot === D.i)) { cancelDrag(); return; }
+    var d = stopDrag();
+    change(function () {
+      var from = deck.pages[d.page], dest = deck.pages[to], a = slots(from), b = dest === from ? a : slots(dest);
+      var k = a[d.i]; a[d.i] = b[slot]; b[slot] = k;
+      from.buttons = a; dest.buttons = b;
+      ST.page = to; ST.sel = slot; ST.q = ''; ST.recording = false; ST.picking = false;
+    }, true);
+  });
+  document.addEventListener('pointercancel', function (e) { if (press && e.pointerId === press.id || D && e.pointerId === D.id) cancelDrag(); });
+  window.addEventListener('blur', cancelDrag);
+  document.addEventListener('keydown', function (e) { if (D && e.key === 'Escape') { e.preventDefault(); cancelDrag(); } });
+  // Letting go of a dragged key isn't a click on what's under it.
+  document.addEventListener('click', function (e) { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('.grid')) e.preventDefault(); });
 
   fetch('/api/deck').then(function (r) { return r.json(); }).then(function (d) {
     deck = d;
